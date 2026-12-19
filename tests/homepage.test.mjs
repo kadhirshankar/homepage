@@ -1,0 +1,85 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { cameraLimits, magnify, pickObject } from "../src/space/telescope.mjs";
+
+const page = (path) =>
+  readFileSync(".next/server/app/" + path + ".html", "utf8").split(
+    "<script>self.__next_f",
+  )[0];
+
+test("homepage keeps projects and biography off the landing view", () => {
+  const home = page("index");
+  assert.match(home, /<h1[^>]*>.*Kadhir.*Shankar.*<\/h1>/s);
+  assert.doesNotMatch(
+    home,
+    /Huntington|VitalSense|GroundTruth|I study computer/,
+  );
+  for (const slug of ["stars", "thoughts", "about", "work"]) {
+    assert.ok(home.includes('href="/' + slug + '"'));
+    assert.ok(page(slug).includes("<h1"));
+  }
+});
+test("three distinct stars lead to readable articles in the archive", () => {
+  const list = page("thoughts");
+  const map = page("stars");
+  const featured = new Set(
+    [...map.matchAll(/href="\/thoughts\/([a-z0-9-]+)#sky"/g)].map((m) => m[1]),
+  );
+  assert.equal(featured.size, 3);
+  for (const slug of featured)
+    assert.ok(list.includes('href="/thoughts/' + slug + '"'));
+  const paths = [...list.matchAll(/href="\/(thoughts\/[a-z0-9-]+)"/g)];
+  assert.ok(paths.length >= 3);
+  for (const [, path] of paths) {
+    const body = page(path);
+    assert.match(body, /<article[^>]*>.*<h1[^>]*>[^<]+<\/h1>.*<p>[^<]+/s);
+  }
+});
+test("both texture sets and fallback posters are present", () => {
+  for (const folder of ["", "mobile/"]) {
+    for (const file of ["horizon", "moon", "rust", "nebula", "gas"]) {
+      const bytes = readFileSync("public/space/" + folder + file + ".webp");
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+      assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
+    }
+  }
+  for (const name of ["wide", "portrait", "thumbs"])
+    assert.ok(existsSync("public/space/" + name + ".webp"));
+});
+test("zoom preserves the point under the cursor and limits the camera", () => {
+  for (const [w, h] of [
+    [320, 610],
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1920, 1080],
+  ]) {
+    const cam = { scale: 1, px: 0, py: 0 };
+    magnify(cam, 2, w * 0.32, h * 0.71, w, h);
+    assert.ok(
+      Math.abs((w * 0.32 - w / 2) * cam.scale + cam.px + w / 2 - w * 0.32) <
+        0.001,
+    );
+    assert.ok(
+      Math.abs((h * 0.71 - h / 2) * cam.scale + cam.py + h / 2 - h * 0.71) <
+        0.001,
+    );
+    cam.px = -99 * w;
+    cam.py = 99 * h;
+    cameraLimits(cam, w, h);
+    assert.equal(cam.px, -w / 2);
+    assert.equal(cam.py, h / 2);
+    magnify(cam, 99, 0, 0, w, h);
+    assert.equal(cam.scale, 3);
+    magnify(cam, 0, 0, 0, w, h);
+    assert.equal(cam.scale, 1);
+    assert.ok(!cam.px && !cam.py);
+  }
+});
+test("rings and stars can be selected without clicking their centers", () => {
+  const objects = [null, [200, 150, 50, 0, 1], null, [400, 100, 1, 0, 1]];
+  assert.equal(pickObject(objects, 300, 150), 1);
+  assert.equal(pickObject(objects, 418, 100), 3);
+  assert.equal(pickObject(objects, 10, 10), -1);
+});

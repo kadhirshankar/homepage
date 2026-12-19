@@ -1,14 +1,32 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { profile, stars } from "@/content";
+import { Stage } from "@/space/stage";
 import "./globals.css";
 
+export const viewport: Viewport = {
+  themeColor: "#03050d",
+  viewportFit: "cover",
+};
 export const metadata: Metadata = {
-  title: "Kadhir Shankar",
+  title: { default: profile.name, template: "%s · " + profile.name },
+  description:
+    "Kadhir Shankar’s personal website. Notes on software, markets and life away from a screen.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Stage
+          name={profile.name}
+          initials={profile.initials}
+          links={profile.links.slice(0, 1)}
+          stars={stars}
+        >
+          {children}
+        </Stage>
+      </body>
     </html>
   );
 }
