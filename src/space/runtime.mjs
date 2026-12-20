@@ -1,4 +1,4 @@
-import { openingTextures } from "./textures.mjs";
+import { loadSky, openingTextures } from "./textures.mjs";
 import { Cosmos } from "./scene.mjs";
 import { Telescope } from "./telescope.mjs";
 import { listeners, glyph } from "./events.mjs";
@@ -502,14 +502,7 @@ export function mountSpace(stage, stars, push) {
   async function load() {
     if (navigator.connection?.saveData) return;
     const layers = openingTextures(compact.matches, lightImages);
-    const textures = Object.fromEntries(
-      await Promise.all(
-        Object.entries(layers).map(async ([name, src]) => [
-          name,
-          await image("/space/" + src),
-        ]),
-      ),
-    );
+    const textures = await loadSky(layers, (path) => image("/space/" + path));
     if (disposed) return;
     scene = Cosmos(
       $("#space"),

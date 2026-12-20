@@ -1,20 +1,7 @@
-@font-face {
-  font-family: DM;
-  src: url(/fonts/DMSans_400Regular.ttf) format("truetype");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: DM;
-  src: url(/fonts/DMSans_700Bold.ttf) format("truetype");
-  font-weight: 700;
-  font-display: swap;
-}
 * {
   box-sizing: border-box;
 }
 :root {
-  font-family: DM, Arial, sans-serif;
   color: #f7f8ff;
   background: #020308;
   color-scheme: dark;

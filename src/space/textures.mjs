@@ -9,3 +9,19 @@ export function openingTextures(compact, light = compact) {
     flare: "sky/flare",
   };
 }
+
+// Retry just the missing layer using a different local rendition.
+// If both files fail, the stage keeps its static poster and regular links.
+export async function loadSky(layers, load) {
+  const entries = await Promise.all(
+    Object.entries(layers).map(async ([name, path]) => {
+      try {
+        return [name, await load(path)];
+      } catch {
+        const backup = path === "mobile/moon" ? "moon" : "mobile/" + name;
+        return [name, await load(backup)];
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
+}

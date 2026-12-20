@@ -1,4 +1,4 @@
-import { openingTextures } from "../src/space/textures.mjs";
+import { loadSky, openingTextures } from "../src/space/textures.mjs";
 import { page } from "./html.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -78,6 +78,7 @@ test("public builds advertise exactly the published routes and previews stay uni
   else assert(robots.includes("Disallow: /"));
   for (const slug of slugs) {
     const html = page(slug);
+    assert(html.includes('name="referrer" content="same-origin"'), slug);
     if (root) {
       const url = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
       assert(url, slug);
@@ -88,8 +89,62 @@ test("public builds advertise exactly the published routes and previews stay uni
         ),
       );
       assert(!html.includes("noindex"));
-    } else assert(html.includes('content="noindex, nofollow"'));
+    } else {
+      assert(html.includes('content="noindex, nofollow"'));
+      assert.doesNotMatch(html, /rel="canonical"|property="og:url"/);
+    }
   }
+});
+
+test("the missing page is unindexed and has a route home", () => {
+  const file = build + (exported ? "404" : "_not-found") + ".html";
+  const missing = readFileSync(file, "utf8");
+  assert.match(missing, /<title>Page not found/);
+  assert.match(missing, /name="robots" content="noindex/);
+  assert.match(missing, /<a [^>]*href="\/"/);
+});
+
+test("the two local fonts are preloaded and stay below 50 KiB combined", () => {
+  const fonts = [...page("").matchAll(/<link [^>]*as="font"[^>]*>/g)];
+  assert.equal(fonts.length, 2);
+  let bytes = 0;
+  for (const [tag] of fonts) {
+    const path = tag.match(/href="\/_next\/(static\/media\/[^"]+\.woff2)"/)?.[1];
+    assert(path, tag);
+    const font = readFileSync((exported ? "out/_next/" : ".next/") + path);
+    assert.equal(font.toString("ascii", 0, 4), "wOF2");
+    bytes += font.length;
+  }
+  assert(bytes < 50 * 1024, bytes + " bytes");
+});
+
+test("the sky retries only the missing texture on either layout", async () => {
+  for (const compact of [true, false]) {
+    const layers = openingTextures(compact);
+    for (const [name, failed] of Object.entries(layers)) {
+      const attempts = [];
+      const images = await loadSky(layers, (path) => {
+        attempts.push(path);
+        if (path === failed) throw Error("Failed to decode");
+        return readFileSync("public/space/" + path + ".webp");
+      });
+      assert.equal(attempts.length, Object.keys(layers).length + 1);
+      assert.equal(new Set(attempts).size, attempts.length);
+      assert.equal(images[name].toString("ascii", 8, 12), "WEBP");
+    }
+  }
+});
+
+test("two failed renditions return control to the static fallback", async () => {
+  const paths = [];
+  await assert.rejects(
+    loadSky({ gas: "sky/gas" }, async (path) => {
+      paths.push(path);
+      throw Error("Image unavailable");
+    }),
+    /Image unavailable/,
+  );
+  assert.deepEqual(paths, ["sky/gas", "mobile/gas"]);
 });
 
 test("the opening sky uses less than 300 KiB of required textures on both layouts", () => {
