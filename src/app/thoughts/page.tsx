@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { Article, Icon } from "@/components";
 import { notes } from "@/content";
-export const metadata = { title: "Thoughts" };
+import { pageMeta } from "@/meta";
+
+export const metadata = pageMeta(
+  "/thoughts",
+  "Thoughts",
+  "Notes on software, markets and life away from a screen.",
+);
+
 export default function Thoughts() {
   return (
     <Article title="Thoughts">
-      <p>
-        Open questions about software, markets and the things I do away from a
-        screen.
-      </p>
-      {notes.map((note) => (
-        <Link className="topic" key={note.slug} href={"/thoughts/" + note.slug}>
-          {note.title}
-          <Icon name="Sparkle" />
+      {notes.map(({ slug, title, topic }) => (
+        <Link className="topic essay" key={slug} href={"/thoughts/" + slug}>
+          <span>
+            <small>{topic}</small>
+            {title}
+          </span>
+          <Icon name="ChevronRight" />
         </Link>
       ))}
     </Article>

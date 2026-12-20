@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { profile } from "@/content";
+import { pageMeta } from "@/meta";
+
+export const metadata = pageMeta(
+  "/",
+  profile.name,
+  "Software, AI and economics at Ohio State. Selected engineering work and notes on technology, markets and everyday life.",
+);
 
 export default function Home() {
   const [first, ...rest] = profile.name.split(" ");

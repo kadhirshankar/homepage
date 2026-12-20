@@ -1,3 +1,4 @@
+import { openingTextures } from "./textures.mjs";
 import { Cosmos } from "./scene.mjs";
 import { Telescope } from "./telescope.mjs";
 import { listeners, glyph } from "./events.mjs";
@@ -19,7 +20,8 @@ export function mountSpace(stage, stars, push) {
     lastPath,
     baseScroll = 0,
     observer,
-    suspendTimer;
+    suspendTimer,
+    telescopeTrigger;
   let soundOn = false,
     audio,
     channel,
@@ -49,6 +51,7 @@ export function mountSpace(stage, stars, push) {
     paused: () => paused,
     choose: (v, instant) => {
       hover = -1;
+      detail(v - 8);
       scene.go(v, instant || paused);
       if (!instant) chime(v < 8 ? -1 : v - 8);
     },
@@ -65,7 +68,8 @@ export function mountSpace(stage, stars, push) {
     on,
     read: (i) => {
       // Selecting the current article doesn't change the Next.js pathname.
-      if (stars[i].href === location.pathname) exitTelescope();
+      if (stars[i].href === location.pathname.replace(/\/+$/, ""))
+        exitTelescope();
       else push(stars[i].href + "#sky");
     },
     exit: exitTelescope,
@@ -300,6 +304,7 @@ export function mountSpace(stage, stars, push) {
     );
     document.body.classList.toggle("stop", paused);
     telescope.sync();
+    if (!paused) loadPortal();
   }
   function fit(preserve = false) {
     const nw = $("#space").clientWidth,
@@ -324,7 +329,10 @@ export function mountSpace(stage, stars, push) {
       paint(0);
     }
   }
-  function openTelescope() {
+  function openTelescope(
+    view = Math.min(4, current + 1),
+    trigger = $("#view"),
+  ) {
     if (!scene || !w || !h || clean) return;
     targets.removeAttribute("data-trace");
     light(-1);
@@ -335,7 +343,9 @@ export function mountSpace(stage, stars, push) {
     document.body.classList.add("looking");
     window.scrollTo(0, 0);
     fit(true);
-    telescope.open(Math.min(4, current + 1));
+    telescopeTrigger = trigger;
+    enhance("nebula");
+    telescope.open(view);
   }
   function exitTelescope(restore = true) {
     if (!clean) return;
@@ -348,11 +358,15 @@ export function mountSpace(stage, stars, push) {
     paint(0);
     if (restore) {
       window.scrollTo(0, baseScroll);
-      $("#view").focus({ preventScroll: true });
+      const trigger = telescopeTrigger?.isConnected
+        ? telescopeTrigger
+        : $("#view");
+      trigger.focus({ preventScroll: true });
     }
   }
   function navigate(index, path) {
     const changed = lastPath !== undefined && lastPath !== path;
+    const moved = changed && current !== index;
     lastPath = path;
     current = index;
     targets.removeAttribute("data-trace");
@@ -360,11 +374,12 @@ export function mountSpace(stage, stars, push) {
     mouseX = mouseY = 0;
     if (clean) exitTelescope(false);
     stage.dataset.origin = location.hash === "#sky" ? "sky" : "index";
-    if (changed) chime(current);
+    if (moved) chime(current);
     if (scene) {
+      detail(index);
       fit(changed);
       if (w && h) {
-        scene.go(index, !changed || paused);
+        scene.go(index, !moved || paused);
         paint(0);
       }
     }
@@ -379,7 +394,7 @@ export function mountSpace(stage, stars, push) {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     const url = $("#read").pathname;
-    if (url === location.pathname) exitTelescope();
+    if (url === location.pathname.replace(/\/+$/, "")) exitTelescope();
     else push(url);
   });
   on(
@@ -401,21 +416,29 @@ export function mountSpace(stage, stars, push) {
   on(window, "keydown", (e) => {
     if (clean || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)
       return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable]"))
+      return;
     if (e.key.toLowerCase() === "t" && !e.repeat) {
       openTelescope();
       return;
     }
     if (e.key === "Escape" && current >= 0)
       push(
-        location.pathname.startsWith("/thoughts/")
+        lastPath?.startsWith("/thoughts/")
           ? stage.dataset.origin === "sky"
             ? "/stars"
             : "/thoughts"
-          : "/",
+          : lastPath?.startsWith("/work/") && current === 1
+            ? "/work"
+            : "/",
       );
   });
   on($("#sound"), "click", sound);
-  on($("#view"), "click", openTelescope);
+  on($("#view"), "click", () => openTelescope());
+  on(stage, "click", (event) => {
+    const trigger = event.target.closest("[data-view-red]");
+    if (trigger) openTelescope(3, trigger);
+  });
   on($("#play"), "click", () => {
     paused = !paused;
     try {
@@ -443,29 +466,48 @@ export function mountSpace(stage, stars, push) {
     observer = new ResizeObserver(() => fit());
     observer.observe($("#space"));
   }
+
+  // Wide views need only small silhouettes. Fetch the full texture on approach,
+  // keeping the small one if the network drops during a flight.
+  const downloaded = new Set();
+  const lightImages = compact.matches || navigator.deviceMemory <= 2;
+  const prefix = lightImages ? "/space/mobile/" : "/space/";
+  async function image(url, priority = "auto") {
+    const img = new Image();
+    img.fetchPriority = priority;
+    img.src = url + ".webp";
+    await img.decode();
+    return img;
+  }
+  function enhance(name) {
+    if (!scene || downloaded.has(name)) return;
+    downloaded.add(name);
+    const priority = ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
+    image(prefix + name, priority)
+      .then((img) => {
+        if (disposed || !scene) return;
+        scene.enhance(name, img);
+        if (paused) paint(0);
+      })
+      .catch(() => downloaded.delete(name));
+  }
+  function loadPortal() {
+    enhance("rim");
+    enhance("flow");
+  }
+  function detail(index) {
+    if (index >= 0 && index <= 6 && index !== 3)
+      enhance(["horizon", "gas", "rust"][index] ?? "flare");
+  }
   async function load() {
-    const connection = navigator.connection;
-    if (connection?.saveData) return;
-    const prefix =
-      compact.matches || navigator.deviceMemory <= 2
-        ? "/space/mobile/"
-        : "/space/";
-    const textures = {};
-    async function texture(name, priority = "auto") {
-      const img = new Image();
-      img.fetchPriority = priority;
-      img.src = prefix + name + ".webp";
-      await img.decode();
-      textures[name] = img;
-    }
-    // Warp effects are optional. Navigation and the sky can start while
-    // these two images decode, and remain usable if either request fails.
-    void Promise.allSettled(
-      ["rim", "flow"].map((name) => texture(name, "low")),
-    );
-    await Promise.all(
-      ["nebula", "rust", "moon", "gas", "horizon", "flare"].map((name) =>
-        texture(name),
+    if (navigator.connection?.saveData) return;
+    const layers = openingTextures(compact.matches, lightImages);
+    const textures = Object.fromEntries(
+      await Promise.all(
+        Object.entries(layers).map(async ([name, src]) => [
+          name,
+          await image("/space/" + src),
+        ]),
       ),
     );
     if (disposed) return;
@@ -474,6 +516,7 @@ export function mountSpace(stage, stars, push) {
       () => document.createElement("canvas"),
       textures,
     );
+    detail(current);
     fit();
   }
   load().catch(() => {

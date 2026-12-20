@@ -1,67 +1,54 @@
 # Homepage
 
-Kadhir Shankar's personal site. Built with Next.js, TypeScript and Canvas.
+Kadhir Shankar’s personal site, built with Next.js, TypeScript and Canvas. The header and the sky lead to the same pages. A visitor can open a case study or essay directly, with or without JavaScript.
 
-## Run locally
+## Development
 
-Use the Node and npm versions already installed for this project. From the checkout, run
+Use Node.js 24 or later and npm. The tests import TypeScript modules directly.
 
 ```sh
 npm ci
 npm run dev -- --hostname 127.0.0.1 --port 3200
 ```
 
-Open [the local site](http://127.0.0.1:3200). The first visit shows the name, planets and three stars. The header takes visitors directly to a section. The scene uses local fonts and images. Sound starts off.
+Open [the local site](http://127.0.0.1:3200). Run `npm run check` for lint, production build, type checking and tests. The tests inspect the generated HTML, so build before running `npm test` by itself.
 
-## Edit the site
+## Content
 
-Start with [src/content.ts](src/content.ts). Change the introduction, work entries and links under `profile`. The first link appears in the header, and additional links appear on About. The work list stays on its own page.
+Edit [src/content.ts](src/content.ts). Keep published slugs stable so existing links continue to work.
 
-To add a thought, insert an object in `entries`. Order in the array controls the archive order. For example,
+| Route              | Content                                            |
+| ------------------ | -------------------------------------------------- |
+| `/`                | Name and sky                                       |
+| `/about`           | Introduction, email and profile links              |
+| `/work`            | Case studies in the order defined by `projects`    |
+| `/work/[slug]`     | Project details, related links and next case study |
+| `/thoughts`        | Published entries in reading order                 |
+| `/thoughts/[slug]` | Individual essay                                   |
+| `/stars`           | Three featured essays                              |
 
-```ts
-{
-  slug: "second-looks",
-  title: "What changes on a second look?",
-  body: ["Start with a specific observation.", "Add a second paragraph."],
-  draft: true,
-},
-```
+The first profile link also appears in the header. Each work entry needs a slug, name, summary, tools and body paragraphs. The [GroundTruth simulation](src/app/work/%5Bslug%5D/closing.ts) models approvals, release, hold and refund locally. It has no wallet or network connection.
 
-Remove `draft: true` to include the note at `/thoughts/second-looks`. Drafts remain in the source repository. Keep sensitive information out of source control.
+Set `draft: true` to leave a thought out of the built pages. To feature a different essay, move a `star` property and update its label. Each of the three slots belongs to exactly one published entry. Drafts are visible in the source repository.
 
-Three featured notes each own one star. To promote another note, move the entire `star` property from the previous note to the new one, then update its short label. Keep slugs unchanged so shared links keep working. The build checks for duplicate slugs, missing text and unassigned or duplicate star slots. A note without a star still appears in the archive and uses the red planet as its backdrop.
+## Scene
 
-## Navigation
+A single [stage](src/space/stage.tsx) persists across routes. [Runtime](src/space/runtime.mjs) loads the [opening textures](src/space/textures.mjs), then fetches a higher-resolution image for the selected object. [Scene](src/space/scene.mjs) draws the worlds. [Flight](src/space/flight.mjs) controls the camera and [portal](src/space/portal.mjs). A poster and regular links remain available when the canvas cannot start.
 
-| URL | View |
-| --- | --- |
-| `/` | Wide sky |
-| `/about` | Sunrise |
-| `/work` | Rings |
-| `/thoughts` | Red planet |
-| `/stars` | Constellation |
-| `/thoughts/[slug]` | An individual note |
+Select a planet to visit a section or a bright star to read an essay. Direct links, paused motion and reduced motion skip the flight. Audio starts muted.
 
-Select a planet or use the header to fly to a section. The three bright stars open notes. Press **T** for Telescope and use 0–4 to choose a view. Drag the red planet at 1× to spin it. Zoom via the wheel, pinch or the + and − buttons. Drag to pan, press R to reset and H to hide the controls. Escape restores hidden controls or leaves Telescope. Paused and reduced-motion visits go straight to the destination.
+- Press **T** for [Telescope](src/space/telescope.mjs) and **0–4** to choose a view.
+- Pinch, scroll or use **+** and **−** to zoom. Drag to pan or use **Shift** with the arrow keys. At 1×, drag the red planet to rotate it.
+- Press **R** to reset the camera, **H** to hide the controls or **Escape** to return.
 
-On the way in, a [portal](src/space/portal.mjs) opens around the selected world or star. Its light, particles and optional sound follow the camera. Returning to the wide sky, opening a direct link and fine zoom adjustments skip the effect.
+## Release
 
-The page layout keeps a single scene alive across visits. [Stage](src/space/stage.tsx) selects the view for a route. [Runtime](src/space/runtime.mjs) manages input, asset loading, sound and cleanup. [Scene](src/space/scene.mjs) draws the worlds. [Flight](src/space/flight.mjs) sets their positions, scale and camera paths. [Telescope](src/space/telescope.mjs) handles camera input. Small screens use the lighter textures. A static background and regular page links remain available with JavaScript disabled, data saving enabled or missing textures.
+For a Next.js server, run `npm run check` then `npm start`. For a static host, run `STATIC_EXPORT=1 npm run check` and serve `out/` from the domain root. Serve each directory’s own `index.html` and keep the Next.js route files alongside it. Check a direct visit to `/work/groundtruth/` after deployment.
 
-## Validate
+Leave `SITE_URL` unset for previews and restrict access at the host. Preview builds request no indexing and have an empty sitemap. For a public build, set `SITE_URL` to the approved HTTPS origin before building. This enables canonical URLs, social previews, the sitemap and crawler access.
 
-```sh
-npm run lint
-npm run build
-npx tsc --noEmit
-npm test
-```
-
-Tests read the production HTML, so build first. For a production preview, run `npm run start -- --hostname 127.0.0.1 --port 3200` after stopping the development server.
-
-Before release, review the writing, work disclosures and contact details. Check keyboard navigation, reduced motion, a real phone in both orientations, Safari and Firefox. Verify the static fallback and check cold-load performance on a mobile connection. Indexing is disabled in [layout.tsx](src/app/layout.tsx) during review. Keep previews access-controlled. Remove that setting when the content is approved for a public domain.
+Before publishing, review the writing, work disclosures and contact links. Check a phone in both orientations, Safari, keyboard navigation, reduced motion and a cold load on a mobile connection.
 
 ## Credits
 
-DM Sans is bundled under the [SIL Open Font License](public/fonts/OFL.txt). The [icon license](public/Lucide.txt) covers the Lucide symbols in the site.
+DM Sans is bundled under the [SIL Open Font License](public/fonts/OFL.txt). The [icon license](public/Lucide.txt) covers the Lucide symbols.

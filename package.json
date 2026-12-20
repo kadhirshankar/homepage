@@ -2,12 +2,14 @@
   "name": "homepage",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run lint && npm run build && tsc --noEmit && npm test"
   },
   "dependencies": {
     "next": "16.5.0",

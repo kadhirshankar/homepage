@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { Icon } from "@/components";
 import { stars } from "@/content";
-export const metadata = { title: "Star map" };
+import { pageMeta } from "@/meta";
+
+export const metadata = pageMeta(
+  "/stars",
+  "Star map",
+  "Explore three pieces of writing by Kadhir Shankar, each linked to a star.",
+);
+
 export default function Stars() {
   return (
     <section id="chart" className="fresh">

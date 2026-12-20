@@ -22,35 +22,45 @@ export function Icon({ name }: { name: string }) {
 export function Article({
   children,
   title,
-  note = false,
+  section,
+  label,
 }: {
   children: ReactNode;
   title: string;
-  note?: boolean;
+  section?: "Work" | "Thoughts";
+  label?: string;
 }) {
   return (
     <div id="content">
-      <article className={note ? "idea fresh" : "fresh"}>
-        {note ? (
+      <article className={section ? "idea fresh" : "fresh"}>
+        {section === "Thoughts" ? (
           <>
             <Link href="/thoughts" className="return to-index">
-              <Icon name="ArrowLeft" />
-              Thoughts
+              <Icon name="ArrowLeft" /> Thoughts
             </Link>
             <Link href="/stars" className="return to-map">
-              <Icon name="Orbit" />
-              Star map
+              <Icon name="Orbit" /> Star map
             </Link>
           </>
         ) : (
-          <Link className="return" href="/">
-            <Icon name="X" />
-            Back home
+          <Link className="return" href={section ? "/work" : "/"}>
+            <Icon name="ArrowLeft" /> {section || "Home"}
           </Link>
         )}
         <h1 tabIndex={-1}>{title}</h1>
+        {label && <div className="byline">{label}</div>}
         {children}
       </article>
     </div>
+  );
+}
+
+export function NextPage({ label, href }: { label: string; href: string }) {
+  return (
+    <Link className="next-page" href={href}>
+      <span>Next</span>
+      <strong>{label}</strong>
+      <Icon name="ChevronRight" />
+    </Link>
   );
 }

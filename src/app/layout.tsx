@@ -1,3 +1,4 @@
+import { siteUrl } from "@/meta";
 import type { Metadata, Viewport } from "next";
 import { profile, stars } from "@/content";
 import { Stage } from "@/space/stage";
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   title: { default: profile.name, template: "%s · " + profile.name },
   description:
     "Kadhir Shankar’s personal website. Notes on software, markets and life away from a screen.",
-  robots: { index: false, follow: false },
+  robots: { index: !!siteUrl, follow: !!siteUrl },
+  authors: [{ name: profile.name }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

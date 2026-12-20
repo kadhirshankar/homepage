@@ -1,12 +1,8 @@
+import { page } from "./html.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { cameraLimits, magnify, pickObject } from "../src/space/telescope.mjs";
-
-const page = (path) =>
-  readFileSync(".next/server/app/" + path + ".html", "utf8").split(
-    "<script>self.__next_f",
-  )[0];
 
 test("homepage keeps projects and biography off the landing view", () => {
   const home = page("index");

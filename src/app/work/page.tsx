@@ -1,14 +1,25 @@
-import { Article } from "@/components";
-import { profile } from "@/content";
-export const metadata = { title: "Work" };
+import Link from "next/link";
+import { Article, Icon } from "@/components";
+import { projects } from "@/content";
+import { pageMeta } from "@/meta";
+
+export const metadata = pageMeta(
+  "/work",
+  "Work",
+  "Selected work in banking, escrow, wearable data and interactive graphics by Kadhir Shankar.",
+);
+
 export default function Work() {
   return (
     <Article title="Work">
-      {profile.work.map(({ name, text }, i) => (
-        <details name="work" key={name} open={i === 0}>
-          <summary>{name}</summary>
-          <p>{text}</p>
-        </details>
+      {projects.map(({ slug, name, summary }) => (
+        <Link key={slug} href={"/work/" + slug} className="topic project">
+          <span>
+            {name}
+            <small>{summary}</small>
+          </span>
+          <Icon name="ChevronRight" />
+        </Link>
       ))}
     </Article>
   );

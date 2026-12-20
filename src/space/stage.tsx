@@ -21,14 +21,16 @@ const planets = [
 ];
 
 export function Stage({ children, name, initials, stars, links }: Props) {
-  const path = usePathname();
+  const path = usePathname().replace(/\/+$/, "") || "/";
   const router = useRouter();
   const stage = useRef<HTMLElement>(null);
   const runtime = useRef<ReturnType<typeof mountSpace> | null>(null);
   const home = path === "/",
     map = path === "/stars";
   const index = stars.findIndex((s) => s.href === path);
-  const planet = planets.findIndex((p) => p.href === path);
+  const planet = planets.findIndex(
+    (p) => p.href === path || path.startsWith(p.href + "/"),
+  );
   const camera = home
     ? -1
     : map
@@ -71,7 +73,13 @@ export function Stage({ children, name, initials, stars, links }: Props) {
             <Link
               key={p.href}
               href={p.href}
-              aria-current={p.href === path ? "page" : undefined}
+              aria-current={
+                p.href === path
+                  ? "page"
+                  : path.startsWith(p.href + "/")
+                    ? "location"
+                    : undefined
+              }
             >
               {p.label}
             </Link>

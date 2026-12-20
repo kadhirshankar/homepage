@@ -1,0 +1,60 @@
+import type { Metadata } from "next";
+import { profile } from "@/content";
+
+function origin(raw?: string) {
+  if (!raw?.trim()) return;
+  const url = new URL(raw);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/"
+  )
+    throw Error("SITE_URL must be the HTTPS origin of the public site.");
+  return url.origin;
+}
+
+// Only a build with an explicit public origin should advertise itself to crawlers.
+export const siteUrl = origin(process.env.SITE_URL);
+
+export function pagePath(path: string) {
+  return process.env.STATIC_EXPORT === "1" && path !== "/" ? path + "/" : path;
+}
+
+export function pageMeta(
+  path: string,
+  title: string,
+  description: string,
+): Metadata {
+  const full = path === "/" ? profile.name : title + " · " + profile.name;
+  return {
+    title,
+    description,
+    ...(siteUrl && {
+      alternates: { canonical: new URL(pagePath(path), siteUrl) },
+      openGraph: {
+        type: path.startsWith("/thoughts/") ? "article" : "website",
+        siteName: profile.name,
+        title: full,
+        description,
+        url: new URL(pagePath(path), siteUrl),
+        images: [
+          {
+            url: new URL("/space/share.jpg", siteUrl),
+            width: 1200,
+            height: 630,
+            alt: profile.name + " under a sky of stars and planets",
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: full,
+        description,
+        images: [new URL("/space/share.jpg", siteUrl)],
+      },
+    }),
+  };
+}

@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Article, Icon, NextPage } from "@/components";
+import { projects } from "@/content";
+import { pageMeta } from "@/meta";
+import { Escrow } from "./escrow";
+
+export function generateStaticParams() {
+  return projects.map(({ slug }) => ({ slug }));
+}
+
+async function findProject({ params }: PageProps<"/work/[slug]">) {
+  const { slug } = await params;
+  return projects.find((p) => p.slug === slug) ?? notFound();
+}
+
+export async function generateMetadata(props: PageProps<"/work/[slug]">) {
+  const project = await findProject(props);
+  return pageMeta(
+    "/work/" + project.slug,
+    project.name,
+    project.summary + ". " + project.body[0],
+  );
+}
+
+export default async function Project(props: PageProps<"/work/[slug]">) {
+  const project = await findProject(props);
+  const next = projects[(projects.indexOf(project) + 1) % projects.length];
+  return (
+    <Article title={project.name} section="Work" label={project.tools}>
+      {project.body.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {project.slug === "groundtruth" && <Escrow />}
+      {project.links && (
+        <div className="outbound">
+          {project.links.map(({ href, label }) =>
+            href.startsWith("/") ? (
+              <Link href={href} key={href}>
+                {label}
+                <Icon name="ChevronRight" />
+              </Link>
+            ) : (
+              <a href={href} key={href}>
+                {label}
+                <Icon name="ArrowUpRight" />
+              </a>
+            ),
+          )}
+          {project.slug === "homepage" && (
+            <button type="button" data-view-red>
+              Open red planet
+              <Icon name="Telescope" />
+            </button>
+          )}
+        </div>
+      )}
+      <NextPage label={next.name} href={"/work/" + next.slug} />
+    </Article>
+  );
+}

@@ -163,7 +163,7 @@ export function Cosmos(surface, makeLayer, imgs) {
   // The rust world is a real sphere. Cache the ray/sphere intersections, UVs and
   // lighting. Only the longitude offset changes when the surface turns.
   const globes = new Map();
-  const detail = imgs.rust.width > 2000 ? 1000 : 672;
+  let detail = imgs.rust.width > 2000 ? 1000 : 672;
   let approachingRust = false;
   function go(view, instant) {
     if (!instant && route.portal && route.portal.t < 0.87) {
@@ -640,10 +640,21 @@ export function Cosmos(surface, makeLayer, imgs) {
     c.restore();
     return positions;
   }
+  function enhance(name, image) {
+    imgs[name] = image;
+    if (name === "rust") {
+      // The small sphere stays in use during the approach.
+      globes.delete(detail);
+      detail = image.width > 2000 ? 1000 : 672;
+    }
+    if (name === "flare") discs.clear();
+    if (name === "nebula" && w && h) space();
+  }
   return {
     size,
     go,
     draw,
+    enhance,
     get entering() {
       return route.entering;
     },
