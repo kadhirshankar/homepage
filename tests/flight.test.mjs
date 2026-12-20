@@ -114,3 +114,92 @@ test("a scrollbar appearing after navigation does not skip the flight", () => {
   assert.deepEqual(path.step(2, true), framing(1, 305, 680, true));
   assert(!path.moving);
 });
+
+test("each inward flight centers the target inside a widening portal", () => {
+  for (const size of sizes) {
+    const [w, h] = size;
+    const path = cameraPath();
+    path.size(...size);
+    for (const view of [0, 1, 2, 4, 5, 6, 8, 9, 10]) {
+      const body = view >= 8 ? view - 8 : view > 3 ? view - 1 : view;
+      path.go(view >= 8 ? 7 : -1, true);
+      path.go(view);
+      assert(path.entering);
+      const pose = path.step(0.94, true);
+      const { x, y, radius } = path.portal;
+      assert.equal(path.portal.body, body);
+      assert(Math.abs(x - w / 2) < w * 0.06 && Math.abs(y - h / 2) < h * 0.06);
+      assert.equal(pose[body][0], x);
+      assert.equal(pose[body][1], y);
+      assert(pose[body][2] * (body === 1 ? 2.3 : 1) < radius);
+      path.step(0.64, true);
+      assert(path.portal.radius > radius * 4);
+      assert(!path.entering);
+      assert.deepEqual(path.step(0.43, true), framing(view, ...size));
+      assert.equal(path.portal, null);
+      assert(!path.moving);
+    }
+  }
+});
+
+test("a planet opens inside the viewport even from the constellation", () => {
+  for (const size of sizes) {
+    const [w, h] = size,
+      path = cameraPath();
+    path.size(...size);
+    for (const view of [0, 1, 2, 8, 9, 10]) {
+      path.go(view >= 8 ? 11 : 3, true);
+      path.go(view);
+      path.step(0.34, true);
+      assert(path.portal.x > 0 && path.portal.x < w);
+      assert(path.portal.y > 0 && path.portal.y < h);
+    }
+  }
+});
+
+test("switching destinations clears the old flight before entering the next", () => {
+  const path = cameraPath(),
+    size = [1440, 900, false];
+  path.size(...size);
+  path.go(1, true);
+  path.go(0);
+  path.step(0.3, true);
+  assert.equal(path.portal, null);
+  assert(path.entering);
+  path.step(0.9, true);
+  assert.equal(path.portal.body, 0);
+  path.go(-1);
+  assert.equal(path.portal, null);
+  assert(!path.entering);
+  assert.deepEqual(path.step(2, true), framing(-1, ...size));
+});
+
+test("direct links, wide views, reframing and pausing skip the portal", () => {
+  const size = [390, 844, true],
+    path = cameraPath();
+  path.size(...size);
+  for (const [from, to] of [
+    [-1, 7],
+    [7, 11],
+    [3, -1],
+    [0, 8],
+    [9, 1],
+    [2, 2],
+    [4, 3],
+    [5, -1],
+  ]) {
+    path.go(from, true);
+    assert.equal(path.portal, null);
+    path.go(to);
+    path.step(0.48, true);
+    assert(!path.entering);
+    assert.equal(path.portal, null);
+  }
+  path.go(-1, true);
+  path.go(6);
+  path.step(0.85, true);
+  assert(path.portal);
+  assert.deepEqual(path.step(0, false), framing(6, ...size));
+  assert(!path.moving && !path.entering);
+  assert.equal(path.portal, null);
+});

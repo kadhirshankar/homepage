@@ -447,8 +447,28 @@ h1:focus {
 .fresh {
   animation: reveal var(--entry) var(--ease) both;
 }
-#stage[data-flying] .fresh:not(:focus-within) {
+#stage[data-flying] #chart:not(:focus-within) {
   animation-delay: 0.48s;
+}
+/* Let the camera cross the opening before the reading layer arrives.
+   Keyboard focus always takes precedence over the transition. */
+#stage[data-portal]:not(:has(#content :focus)) .veil {
+  opacity: 0;
+  transition-duration: 0.16s;
+}
+#stage[data-portal] .fresh:not(:focus-within) {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+#stage[data-portal] .mask {
+  background: linear-gradient(
+    to bottom,
+    #02040ccb,
+    transparent 17%,
+    transparent 80%,
+    #02040cac
+  );
 }
 #stage[data-flying] .hero {
   animation: reveal var(--entry) 0.32s var(--ease) both;

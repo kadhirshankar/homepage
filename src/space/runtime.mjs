@@ -22,7 +22,9 @@ export function mountSpace(stage, stars, push) {
     suspendTimer;
   let soundOn = false,
     audio,
-    channel;
+    channel,
+    noise,
+    rush;
   let paused = motion.matches,
     clean = false,
     hover = -1,
@@ -92,6 +94,44 @@ export function mountSpace(stage, stars, push) {
     let now = audio.currentTime;
     tone(f, 0.12, 2.9, now);
     tone(1.5 * f, 0.045, 2.6, now + 0.125);
+  }
+  // Follow the rendered frame so a redirect, a pause or a slow frame
+  // never leaves a second animation clock running in the audio graph.
+  function wind(t) {
+    if (!soundOn || t <= 0.045 || t >= 0.88) {
+      if (rush) {
+        rush.level.gain.setTargetAtTime(0, audio.currentTime, 0.018);
+        rush.source.stop(audio.currentTime + 0.1);
+        rush = null;
+      }
+      return;
+    }
+    if (!rush) {
+      if (!noise) {
+        noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const source = audio.createBufferSource(),
+        filter = audio.createBiquadFilter(),
+        level = audio.createGain();
+      source.buffer = noise;
+      source.loop = true;
+      filter.type = "bandpass";
+      filter.Q.value = 0.65;
+      level.gain.value = 0;
+      source.connect(filter).connect(level).connect(channel);
+      source.start();
+      rush = { source, filter, level };
+    }
+    const peak = Math.exp(-(((t - 0.64) / 0.148) ** 2));
+    const swell = Math.sin((Math.PI * (t - 0.045)) / 0.835);
+    rush.filter.frequency.setTargetAtTime(
+      105 + 360 * swell + 1510 * peak,
+      audio.currentTime,
+      0.042,
+    );
+    rush.level.gain.setTargetAtTime(0.21 * swell, audio.currentTime, 0.032);
   }
   async function sound() {
     try {
@@ -220,6 +260,8 @@ export function mountSpace(stage, stars, push) {
       !clean && current === -1 && targets.hasAttribute("data-trace"),
     );
     stage.toggleAttribute("data-flying", scene.moving);
+    stage.toggleAttribute("data-portal", scene.entering);
+    if (soundOn || rush) wind(scene.portalProgress);
     if (clean) telescope.update(pp);
     position(pp);
   }
@@ -409,14 +451,21 @@ export function mountSpace(stage, stars, push) {
         ? "/space/mobile/"
         : "/space/";
     const textures = {};
+    async function texture(name, priority = "auto") {
+      const img = new Image();
+      img.fetchPriority = priority;
+      img.src = prefix + name + ".webp";
+      await img.decode();
+      textures[name] = img;
+    }
+    // Warp effects are optional. Navigation and the sky can start while
+    // these two images decode, and remain usable if either request fails.
+    void Promise.allSettled(
+      ["rim", "flow"].map((name) => texture(name, "low")),
+    );
     await Promise.all(
-      ["nebula", "rust", "moon", "gas", "horizon", "flare"].map(
-        async (name) => {
-          const img = new Image();
-          img.src = prefix + name + ".webp";
-          await img.decode();
-          textures[name] = img;
-        },
+      ["nebula", "rust", "moon", "gas", "horizon", "flare"].map((name) =>
+        texture(name),
       ),
     );
     if (disposed) return;
@@ -446,6 +495,7 @@ export function mountSpace(stage, stars, push) {
       document.body.classList.remove("looking", "stop");
       delete stage.dataset.ready;
       delete stage.dataset.flying;
+      delete stage.dataset.portal;
       $(".tools").hidden = true;
     },
   };

@@ -1,3 +1,4 @@
+import { createPortal } from "./portal.mjs";
 import { cameraPath, SUN_ANGLE } from "./flight.mjs";
 export function Cosmos(surface, makeLayer, imgs) {
   const ctx = surface.getContext("2d", { alpha: true }),
@@ -18,6 +19,9 @@ export function Cosmos(surface, makeLayer, imgs) {
     skyWidth = 0,
     skyHeight = 0;
   const route = cameraPath();
+  const drawPortal = createPortal(imgs);
+  let fadingPortal,
+    remaining = 0;
   const pi = Math.PI,
     sin = Math.sin,
     cos = Math.cos,
@@ -162,6 +166,10 @@ export function Cosmos(surface, makeLayer, imgs) {
   const detail = imgs.rust.width > 2000 ? 1000 : 672;
   let approachingRust = false;
   function go(view, instant) {
+    if (!instant && route.portal && route.portal.t < 0.87) {
+      fadingPortal = route.portal;
+      remaining = 0.14;
+    } else if (instant) remaining = 0;
     approachingRust = view === 2 || view === 10;
     route.go(view, instant);
   }
@@ -621,6 +629,12 @@ export function Cosmos(surface, makeLayer, imgs) {
     }
     for (let i = 3; i <= 5; i++)
       star(c, positions[i], i, t, active === i || preview);
+    if (!animate) remaining = 0;
+    if (remaining > 0) {
+      remaining = Math.max(0, remaining - transitionTime);
+      drawPortal(c, fadingPortal, w, h, hand, remaining / 0.14);
+    }
+    drawPortal(c, route.portal, w, h, hand);
     c.restore();
     return positions;
   }
@@ -628,6 +642,12 @@ export function Cosmos(surface, makeLayer, imgs) {
     size,
     go,
     draw,
+    get entering() {
+      return route.entering;
+    },
+    get portalProgress() {
+      return route.portal?.t ?? 0;
+    },
     get moving() {
       return route.moving;
     },

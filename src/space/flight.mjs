@@ -168,6 +168,53 @@ export function project(start, end, progress) {
   });
 }
 
+const ramp = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
+
+// The camera lines up with the selected object before crossing the throat.
+// Keep the arrival point on the sunlit limb when the blue world fills the frame.
+function passage(pose, start, end, body, t, width, height) {
+  const [ex, ey, final] = end[body];
+  const unit = Math.min(width, height);
+  // Planets are parked offscreen in the constellation view. Give a hidden
+  // destination a visible point of entry when selected from the header.
+  const from = start[body];
+  const hidden =
+    from[4] < 0.01 ||
+    from[0] < 0 ||
+    from[0] > width ||
+    from[1] < 0 ||
+    from[1] > height;
+  const [ox, oy, initial] = hidden
+    ? [width / 2, height / 2, body >= 3 ? 1 : 0.032 * unit]
+    : from;
+  if (hidden) pose[body][4] = ramp(t, 0.02, 0.285);
+  const enter = ramp(t, 0, 0.41);
+  const exit = ramp(t, 0.54, 1);
+  const bend = enter * (1 - exit);
+  const x =
+    mix(mix(ox, width / 2, enter), ex + (body === 0 ? sx * final : 0), exit) +
+    unit * 0.054 * Math.sin((t - 0.465) * 12) * bend;
+  const y =
+    mix(mix(oy, height / 2, enter), ey + (body === 0 ? sy * final : 0), exit) -
+    unit * 0.038 * Math.sin((t - 0.374) * 14) * bend;
+  const distant = body >= 3 ? 1.95 : unit * (body === 1 ? 0.045 : 0.049);
+  const r = mix(initial, distant, enter) * Math.pow(final / distant, exit);
+  pose[body][0] = x - (body === 0 ? sx * r * exit : 0);
+  pose[body][1] = y - (body === 0 ? sy * r * exit : 0);
+  pose[body][2] = r;
+  const mouth = Math.min(
+    0.25 * unit,
+    Math.max(0.061 * unit, initial * (body === 1 ? 2.36 : 1.52)),
+  );
+  const throat = mix(
+    mouth * (0.84 + 0.46 * ramp(t, 0, 0.19)),
+    unit * 0.122,
+    ramp(t, 0.18, 0.46),
+  );
+  const radius = throat * Math.exp(2.77 * ramp(t, 0.565, 0.915));
+  return { t, body, x, y, radius };
+}
+
 export function cameraPath() {
   let width,
     height,
@@ -176,7 +223,9 @@ export function cameraPath() {
     current,
     origin,
     target,
-    via;
+    via,
+    destination = -1,
+    portal = null;
   let elapsed = 0,
     duration = 0;
   function size(w, h, small, preserve = false) {
@@ -194,6 +243,8 @@ export function cameraPath() {
     // A section may be taller than the opening sky on a small phone.
     // Keep the departure in screen coordinates when the route changes.
     if (!preserve || !current) current = framing(view, w, h, small);
+    portal = null;
+    destination = -1;
     elapsed = duration = 0;
   }
   function go(next, instant = false) {
@@ -204,14 +255,20 @@ export function cameraPath() {
     const active = (pose) => pose.findIndex((v, i) => i < 6 && v[4] > 0.55);
     const change = near && wasNear && active(origin) !== active(target);
     via = change ? overview(width, height, portrait, true) : null;
+    // Only actual inward journeys use the portal. A close-up that is
+    // reframed in Telescope, a history return to the map or a deep link
+    // keeps its normal navigation behavior.
+    destination =
+      !instant && near && (!wasNear || change) ? active(target) : -1;
+    portal = null;
     duration = instant
       ? 0
       : change
-        ? 1.96
+        ? 2.5
         : wasNear && near
           ? 0.85
           : near
-            ? 1.72
+            ? 2
             : wasNear
               ? 1.36
               : 1.04;
@@ -223,15 +280,34 @@ export function cameraPath() {
     if (elapsed >= duration) return current;
     elapsed = animate ? Math.min(duration, elapsed + delta) : duration;
     const t = elapsed / duration;
-    if (!via) current = project(origin, target, t);
-    else if (t < 0.43) current = project(origin, via, t / 0.43);
-    else current = project(via, target, (t - 0.43) / 0.57);
+    const turn = via ? 0.235 : 0;
+    portal = null;
+    if (via && t < turn) {
+      current = project(origin, via, t / turn);
+    } else if (t >= 1) {
+      current = target;
+    } else {
+      const u = (t - turn) / (1 - turn);
+      const start = via ?? origin;
+      current = project(start, target, u);
+      if (destination >= 0 && u > 0) {
+        portal = passage(current, start, target, destination, u, width, height);
+      }
+    }
     return current;
   }
   return {
     size,
     go,
     step,
+    get portal() {
+      return portal;
+    },
+    get entering() {
+      return (
+        elapsed < duration && destination >= 0 && (!portal || portal.t < 0.702)
+      );
+    },
     get moving() {
       return elapsed < duration;
     },

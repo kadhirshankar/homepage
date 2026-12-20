@@ -38,7 +38,16 @@ test("three distinct stars lead to readable articles in the archive", () => {
 });
 test("both texture sets and fallback posters are present", () => {
   for (const folder of ["", "mobile/"]) {
-    for (const file of ["horizon", "moon", "rust", "nebula", "gas", "flare"]) {
+    for (const file of [
+      "horizon",
+      "moon",
+      "rust",
+      "nebula",
+      "gas",
+      "flare",
+      "rim",
+      "flow",
+    ]) {
       const bytes = readFileSync("public/space/" + folder + file + ".webp");
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
       assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
