@@ -190,13 +190,14 @@ function passage(pose, start, end, body, t, width, height) {
   if (hidden) pose[body][4] = ramp(t, 0.02, 0.285);
   const enter = ramp(t, 0, 0.41);
   const exit = ramp(t, 0.54, 1);
-  const bend = enter * (1 - exit);
+  // Settle on the subject at the midpoint, with one slight arc into view.
+  const bend = unit * 0.022 * Math.sin(enter * Math.PI);
   const x =
     mix(mix(ox, width / 2, enter), ex + (body === 0 ? sx * final : 0), exit) +
-    unit * 0.054 * Math.sin((t - 0.465) * 12) * bend;
+    (oy / height - 0.5) * bend;
   const y =
     mix(mix(oy, height / 2, enter), ey + (body === 0 ? sy * final : 0), exit) -
-    unit * 0.038 * Math.sin((t - 0.374) * 14) * bend;
+    (ox / width - 0.5) * bend;
   const distant = body >= 3 ? 1.95 : unit * (body === 1 ? 0.045 : 0.049);
   const r = mix(initial, distant, enter) * Math.pow(final / distant, exit);
   pose[body][0] = x - (body === 0 ? sx * r * exit : 0);
@@ -212,7 +213,9 @@ function passage(pose, start, end, body, t, width, height) {
     ramp(t, 0.18, 0.46),
   );
   const radius = throat * Math.exp(2.77 * ramp(t, 0.565, 0.915));
-  return { t, body, x, y, radius };
+  // Fade out the selected body's pointer parallax as it enters the ring.
+  const drift = 1 - enter * (1 - exit);
+  return { t, body, x, y, radius, drift };
 }
 
 export function cameraPath() {
@@ -264,11 +267,11 @@ export function cameraPath() {
     duration = instant
       ? 0
       : change
-        ? 2.5
+        ? 2.2
         : wasNear && near
           ? 0.85
           : near
-            ? 2
+            ? 1.8
             : wasNear
               ? 1.36
               : 1.04;
@@ -278,7 +281,9 @@ export function cameraPath() {
   }
   function step(delta, animate) {
     if (elapsed >= duration) return current;
-    elapsed = animate ? Math.min(duration, elapsed + delta) : duration;
+    elapsed = animate ? elapsed + delta : duration;
+    // A floating-point remainder must not keep the controls locked for another frame.
+    if (duration - elapsed < 1e-6) elapsed = duration;
     const t = elapsed / duration;
     const turn = via ? 0.235 : 0;
     portal = null;
@@ -305,7 +310,7 @@ export function cameraPath() {
     },
     get entering() {
       return (
-        elapsed < duration && destination >= 0 && (!portal || portal.t < 0.702)
+        elapsed < duration && destination >= 0 && (!portal || portal.t < 0.72)
       );
     },
     get moving() {

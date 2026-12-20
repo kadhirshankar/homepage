@@ -484,8 +484,10 @@ export function Cosmos(surface, makeLayer, imgs) {
       halo(c, xx, yy, 7, "#afccff", 0.85);
       c.globalAlpha = 1;
     }
-    let positions = state.map(([x, y, r, k, op], i) => {
-      const d = [11, 14, 8, 5, 6, 5, 0][i];
+    const portal = route.portal;
+    const positions = state.map(([x, y, r, k, op], i) => {
+      const drift = portal?.body === i ? portal.drift : 1;
+      const d = [11, 14, 8, 5, 6, 5, 0][i] * drift;
       return [
         x - ux * d + sin(t * 0.112 + i) * d * 0.155,
         y - uy * d + sin(t * 0.2 + i * 2) * d * 0.26,
@@ -634,7 +636,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       remaining = Math.max(0, remaining - transitionTime);
       drawPortal(c, fadingPortal, w, h, hand, remaining / 0.14);
     }
-    drawPortal(c, route.portal, w, h, hand);
+    drawPortal(c, portal, w, h, hand);
     c.restore();
     return positions;
   }

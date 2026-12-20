@@ -4,21 +4,6 @@ const ramp = (t, a, b) => {
   return x * x * (3 - 2 * x);
 };
 
-function glow(c, x, y, r, tint, opacity, aspect = 1) {
-  c.save();
-  c.translate(x, y);
-  c.scale(1, aspect);
-  c.globalAlpha *= opacity;
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, "#ffffff");
-  g.addColorStop(0.08, tint + "a0");
-  g.addColorStop(0.34, tint + "3e");
-  g.addColorStop(1, tint + "00");
-  c.fillStyle = g;
-  c.fillRect(-r, -r, 2 * r, 2 * r);
-  c.restore();
-}
-
 // The wall is sampled at different depths along a bending tunnel. Slices
 // advance in log space, so a ring doubles in size in a fixed time.
 function wall(c, img, radius, travel, twist, alpha) {
@@ -41,16 +26,16 @@ function wall(c, img, radius, travel, twist, alpha) {
 // samples an earlier depth along the same trajectory as the leading point.
 function streaks(c, field, radius, travel, turn, speed, reach, small) {
   c.lineCap = "round";
-  for (let i = 0; i < (small ? 280 : field.length); i++) {
+  for (let i = 0; i < (small ? field.length / 2 : field.length); i++) {
     const [offset, angle, rate, width, power] = field[i];
     const phase = (offset + travel * rate) % 1;
     const z = 1.028 - phase;
     const r = radius / z;
     if (r > reach * 1.55 || phase < 0.018) continue;
-    const tail = Math.min(phase, (0.012 + 0.076 * power) * speed * rate);
+    const tail = Math.min(phase, (0.012 + 0.065 * power) * speed * rate);
     const R = radius / (z + tail);
-    const a = angle + turn - 0.25 * Math.log(z);
-    const b = a - 0.25 * Math.log(1 + tail / z);
+    const a = angle + turn - 0.16 * Math.log(z);
+    const b = a - 0.16 * Math.log(1 + tail / z);
     const x = r * Math.cos(a),
       y = r * Math.sin(a);
     const X = R * Math.cos(b),
@@ -58,9 +43,9 @@ function streaks(c, field, radius, travel, turn, speed, reach, small) {
     const shine = power * ramp(phase, 0, 0.18) * speed;
     const warm = Math.cos(2 * angle - 0.28) > 0.72;
     c.strokeStyle = warm ? "#ffbe8b" : i % 3 ? "#a4dfff" : "#9aabff";
-    const size = (0.32 + width * 0.85) * Math.min(2, 0.54 + 0.285 / z);
+    const size = (0.3 + width * 0.72) * Math.min(2, 0.54 + 0.285 / z);
     c.lineWidth = size;
-    c.globalAlpha = shine * 0.65;
+    c.globalAlpha = shine * 0.58;
     const dx = x - X,
       dy = y - Y;
     const k = (tail / (z + tail)) * 0.069;
@@ -68,8 +53,7 @@ function streaks(c, field, radius, travel, turn, speed, reach, small) {
     c.moveTo(X, Y);
     c.quadraticCurveTo((x + X) * 0.5 + dy * k, (y + Y) * 0.5 - dx * k, x, y);
     c.stroke();
-    if (power > 0.56) {
-      c.globalAlpha = shine * 0.65;
+    if (power > 0.72) {
       c.strokeStyle = "#fff5e9";
       c.lineWidth = 0.68 * size;
       c.beginPath();
@@ -85,7 +69,7 @@ export function createPortal(images) {
   let seed = 631;
   const next = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  const field = Array.from({ length: 560 }, () => [
+  const field = Array.from({ length: 300 }, () => [
     next(),
     next() * tau,
     0.57 + 0.7 * next(),
@@ -100,7 +84,7 @@ export function createPortal(images) {
     if (intensity < 0.001) return;
     const warp = opacity * ramp(t, 0.112, 0.335) * (1 - ramp(t, 0.605, 0.818));
     const travel = ramp(t, 0.025, 0.855);
-    const twist = body * 0.53 + travel * 1.62;
+    const twist = body * 0.53 + travel * 0.83;
     const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
     if (r * 0.47 > reach) return;
     c.save();
@@ -119,7 +103,7 @@ export function createPortal(images) {
     shadow.addColorStop(0.43, "#060516b0");
     shadow.addColorStop(1, "#010411");
     c.fillStyle = shadow;
-    c.globalAlpha = intensity * (0.2 + warp * 0.75);
+    c.globalAlpha = intensity * (0.2 + warp * 0.64);
     c.fillRect(-x, -y, width, height);
     c.globalCompositeOperation = "lighter";
 
@@ -129,7 +113,7 @@ export function createPortal(images) {
       c.rect(-x, -y, width, height);
       c.arc(0, 0, r * 0.82, 0, tau);
       c.clip("evenodd");
-      wall(c, images.flow, r, travel * 3.85, twist, warp * 0.86);
+      wall(c, images.flow, r, travel * 3.05, twist, warp * 0.46);
       c.restore();
     }
     c.restore();
@@ -139,7 +123,7 @@ export function createPortal(images) {
       if (t > 0.12 && t < 0.387) {
         c.save();
         c.globalAlpha *=
-          0.69 * ramp(t, 0.12, 0.205) * (1 - ramp(t, 0.27, 0.387));
+          0.35 * ramp(t, 0.12, 0.205) * (1 - ramp(t, 0.27, 0.387));
         c.rotate(twist - 0.24);
         const size = lip * 2.4;
         c.drawImage(images.rim, -size, -size, 2 * size, 2 * size);
@@ -149,10 +133,6 @@ export function createPortal(images) {
       c.rotate(twist);
       const size = r * 2.4;
       c.drawImage(images.rim, -size, -size, 2 * size, 2 * size);
-      c.rotate(-0.83 * travel - 0.08);
-      c.globalAlpha *= 0.38;
-      c.scale(1.037, 0.987);
-      c.drawImage(images.rim, -size, -size, 2 * size, 2 * size);
       c.restore();
     } else {
       c.strokeStyle = "#b0dfff";
@@ -161,19 +141,8 @@ export function createPortal(images) {
       c.arc(0, 0, r, 0, tau);
       c.stroke();
     }
-    // Light escaping the throat produces horizontal sensor flares.
-    const beacon = twist - 0.39;
-    for (let j = 0; j < 2; j++) {
-      const theta = beacon + j * Math.PI;
-      const px = Math.cos(theta) * r,
-        py = Math.sin(theta) * r;
-      const tint = j ? "#6ebfff" : "#ffa15d";
-      const light = (j ? 0.78 : 0.52) * (0.62 + 0.38 * Math.cos(7 * t + 2 * j));
-      glow(c, px, py, r * 0.53, tint, light);
-      glow(c, px, py, r * 1.85, tint, light, 0.012);
-    }
     if (warp > 0.01)
-      streaks(c, field, r, travel * 1.68, twist, warp, reach, small);
+      streaks(c, field, r, travel * 1.46, twist, warp, reach, small);
     c.restore();
   };
 }

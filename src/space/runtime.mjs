@@ -127,11 +127,11 @@ export function mountSpace(stage, stars, push) {
     const peak = Math.exp(-(((t - 0.64) / 0.148) ** 2));
     const swell = Math.sin((Math.PI * (t - 0.045)) / 0.835);
     rush.filter.frequency.setTargetAtTime(
-      105 + 360 * swell + 1510 * peak,
+      105 + 360 * swell + 1230 * peak,
       audio.currentTime,
       0.042,
     );
-    rush.level.gain.setTargetAtTime(0.21 * swell, audio.currentTime, 0.032);
+    rush.level.gain.setTargetAtTime(0.15 * swell, audio.currentTime, 0.032);
   }
   async function sound() {
     try {

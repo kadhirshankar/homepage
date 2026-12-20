@@ -125,17 +125,19 @@ test("each inward flight centers the target inside a widening portal", () => {
       path.go(view >= 8 ? 7 : -1, true);
       path.go(view);
       assert(path.entering);
-      const pose = path.step(0.94, true);
+      const pose = path.step(0.9, true);
       const { x, y, radius } = path.portal;
       assert.equal(path.portal.body, body);
-      assert(Math.abs(x - w / 2) < w * 0.06 && Math.abs(y - h / 2) < h * 0.06);
+      assert.equal(path.portal.drift, 0);
+      assert(Math.abs(x - w / 2) < 0.01 && Math.abs(y - h / 2) < 0.01);
       assert.equal(pose[body][0], x);
       assert.equal(pose[body][1], y);
       assert(pose[body][2] * (body === 1 ? 2.3 : 1) < radius);
-      path.step(0.64, true);
+      path.step(0.54, true);
       assert(path.portal.radius > radius * 4);
+      assert(path.portal.drift > 0 && path.portal.drift < 1);
       assert(!path.entering);
-      assert.deepEqual(path.step(0.43, true), framing(view, ...size));
+      assert.deepEqual(path.step(0.36, true), framing(view, ...size));
       assert.equal(path.portal, null);
       assert(!path.moving);
     }
