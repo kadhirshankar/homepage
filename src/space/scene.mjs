@@ -1,3 +1,5 @@
+import { deepSpace } from "./worlds.mjs";
+import { drawMeteor, meteorAt, scintillation } from "./sky.mjs";
 import { createPortal } from "./portal.mjs";
 import { cameraPath, SUN_ANGLE } from "./flight.mjs";
 export function Cosmos(surface, makeLayer, imgs) {
@@ -19,7 +21,9 @@ export function Cosmos(surface, makeLayer, imgs) {
     skyWidth = 0,
     skyHeight = 0;
   const route = cameraPath();
+  let followingScroll = false, lastSeek = -1;
   const drawPortal = createPortal(imgs);
+  const drawWorlds = deepSpace(makeLayer, halo);
   let fadingPortal,
     remaining = 0;
   const pi = Math.PI,
@@ -58,6 +62,20 @@ export function Cosmos(surface, makeLayer, imgs) {
     halo(c, x, y, r * 0.68, col, 0.74, 13);
     dot(c, x, y, r, "#fff");
     c.restore();
+  }
+  // Reuse the two stellar glows. Only intensity and scale change each frame.
+  const glints = new Map();
+  function twinkle(c, x, y, radius, brightness, color) {
+    if (!glints.has(color)) {
+      const sprite = makeLayer();
+      sprite.width = sprite.height = 64;
+      sparkle(sprite.getContext("2d"), 32, 32, 2, 1, color);
+      glints.set(color, sprite);
+    }
+    const d = 16 * radius;
+    c.globalAlpha = brightness;
+    c.drawImage(glints.get(color), x - d, y - d, d * 2, d * 2);
+    c.globalAlpha = 1;
   }
   function makeSun() {
     lens.width = 1100;
@@ -149,13 +167,13 @@ export function Cosmos(surface, makeLayer, imgs) {
     }
     c.globalAlpha = 1;
     stars = [];
-    for (let i = 0; i < (hand ? 36 : 91); i++) {
+    for (let i = 0; i < (hand ? 72 : 172); i++) {
       stars.push([
         random() * w,
         random() * h,
-        0.33 + random() ** 2 * 0.76,
+        0.38 + random() ** 2 * 0.79,
         random() * 6.28,
-        0.4 + random() * 1.1,
+        0.72 + random() * 1.8,
         random() > 0.82 ? "#ffd3a3" : "#afcfff",
       ]);
     }
@@ -165,7 +183,15 @@ export function Cosmos(surface, makeLayer, imgs) {
   const globes = new Map();
   let detail = imgs.rust.width > 2000 ? 1000 : 672;
   let approachingRust = false;
+  function seek(pose) {
+    followingScroll = true;
+    if (lastView !== pose[6]) lastSeek = seconds;
+    remaining = 0;
+    approachingRust = pose[2][4] > 0.02 && pose[2][2] > 0.04 * w;
+    route.seek(pose);
+  }
   function go(view, instant) {
+    followingScroll = false;
     if (!instant && route.portal && route.portal.t < 0.87) {
       fadingPortal = route.portal;
       remaining = 0.14;
@@ -444,50 +470,35 @@ export function Cosmos(surface, makeLayer, imgs) {
     } else rotation = 0;
     c.drawImage(
       sky,
-      (w - sw) / 2 + w * panX * 0.124 - ux * 4 + sin(t * 0.029) * 4,
-      (h - sh) / 2 + h * panY * 0.124 - uy * 4 + cos(t * 0.033) * 3,
+      (w - sw) / 2 + w * panX * 0.124 - ux * 4 + sin(t * 0.032) * 13,
+      (h - sh) / 2 + h * panY * 0.124 - uy * 4 + cos(t * 0.033) * 8,
       sw,
       sh,
     );
-    depthStars(c, view, lastView ?? view, animate ? transitionTime : 0);
+    // Scroll position can jump a full screen in one paint. Keep the depth
+    // projection, reserving the shutter trails for deliberate flights.
+    depthStars(c, view, lastView ?? view, animate && !followingScroll ? transitionTime : 0);
     lastView = view;
     for (const [x, y, r, f, s, col] of stars) {
-      let xx =
-          (x - w / 2) * zoom +
-          w / 2 +
-          panX * w * 0.167 -
-          ux * r * 8 +
-          sin(t * 0.07 + f) * r * 2,
-        yy = (y - h / 2) * zoom + h / 2 + panY * h * 0.167 - uy * r * 8;
-      const alpha = 0.49 + 0.25 * sin(t * s + f);
-      if (r > 0.992) sparkle(c, xx, yy, r * 0.81, alpha, col);
+      const depth = r * r;
+      const xx = (x - w / 2) * zoom + w / 2 + panX * w * 0.167
+        - ux * r * 8 + sin(t * 0.064) * (12 + depth * 21);
+      const yy = (y - h / 2) * zoom + h / 2 + panY * h * 0.167
+        - uy * r * 8 + sin(t * 0.049) * (4 + depth * 10);
+      const alpha = scintillation(t, f, s);
+      if (r > 1.024) twinkle(c, xx, yy, r * (0.66 + 0.47 * alpha), alpha, col);
       else {
         c.globalAlpha = alpha;
-        dot(c, xx, yy, r, col);
+        dot(c, xx, yy, r * (0.82 + 0.36 * alpha), col);
         c.globalAlpha = 1;
       }
     }
-    const meteor = (t + 4.2) % 15;
-    if (meteor < 1.55 && animate && !route.moving) {
-      let xx = w * (0.68 - 0.4 * meteor),
-        yy = h * (0.07 + 0.28 * meteor);
-      let g = c.createLinearGradient(xx, yy, xx + w * 0.1, yy - h * 0.07);
-      g.addColorStop(0, "#f7faff");
-      g.addColorStop(1, "#a9cbff00");
-      c.globalAlpha = 0.65 * sin((meteor * pi) / 1.55) ** 2;
-      c.strokeStyle = g;
-      c.lineWidth = 1.25;
-      c.beginPath();
-      c.moveTo(xx, yy);
-      c.lineTo(xx + w * 0.1, yy - h * 0.07);
-      c.stroke();
-      halo(c, xx, yy, 7, "#afccff", 0.85);
-      c.globalAlpha = 1;
-    }
+    if (!route.moving && t - lastSeek > 0.24)
+      drawMeteor(c, meteorAt(t, w, h), halo);
     const portal = route.portal;
     const positions = state.map(([x, y, r, k, op], i) => {
       const drift = portal?.body === i ? portal.drift : 1;
-      const d = [11, 14, 8, 5, 6, 5, 0][i] * drift;
+      const d = followingScroll ? 0 : [11, 14, 8, 5, 6, 5, 0, 9, 4][i] * drift;
       return [
         x - ux * d + sin(t * 0.112 + i) * d * 0.155,
         y - uy * d + sin(t * 0.2 + i * 2) * d * 0.26,
@@ -522,10 +533,11 @@ export function Cosmos(surface, makeLayer, imgs) {
       }
       c.restore();
     }
+    drawWorlds(c, positions);
     const [e, a, m] = positions;
     let ready = true;
-    if (route.moving && approachingRust)
-      ready = globe(detail).prepare(Math.ceil(detail / 26));
+    if (animate && approachingRust && (route.moving || followingScroll))
+      ready = globe(detail).prepare(Math.ceil(detail / (route.moving ? 26 : 15)));
     if (
       m[4] > 0.001 &&
       (camera ||
@@ -653,6 +665,7 @@ export function Cosmos(surface, makeLayer, imgs) {
   return {
     size,
     go,
+    seek,
     draw,
     enhance,
     get entering() {

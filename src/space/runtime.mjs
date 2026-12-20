@@ -1,4 +1,7 @@
+import { chapterViews, telescopeView, views } from "./destinations.mjs";
 import { loadSky, openingTextures } from "./textures.mjs";
+import { journeyPath } from "./journey.mjs";
+import { connectScroll } from "./scroll.mjs";
 import { Cosmos } from "./scene.mjs";
 import { Telescope } from "./telescope.mjs";
 import { listeners, glyph } from "./events.mjs";
@@ -18,7 +21,9 @@ export function mountSpace(stage, stars, push) {
   };
   let disposed = false,
     lastPath,
-    baseScroll = 0,
+    sampleJourney,
+    dirty = true,
+    heldProgress,
     observer,
     suspendTimer,
     telescopeTrigger;
@@ -46,6 +51,16 @@ export function mountSpace(stage, stars, push) {
   try {
     if (localStorage.getItem(storageKey) === "pause") paused = true;
   } catch {}
+  const journey = connectScroll(
+    stage,
+    on,
+    () => {
+      dirty = true;
+      if (paused && scene && !clean && !frame)
+        frame = requestAnimationFrame(run);
+    },
+    () => paused,
+  );
   const telescope = Telescope({
     canvas: $("#space"),
     paused: () => paused,
@@ -70,7 +85,10 @@ export function mountSpace(stage, stars, push) {
       // Selecting the current article doesn't change the Next.js pathname.
       if (stars[i].href === location.pathname.replace(/\/+$/, ""))
         exitTelescope();
-      else push(stars[i].href + "#sky");
+      else {
+        journey.remember($("#view"));
+        push(stars[i].href + "#sky");
+      }
     },
     exit: exitTelescope,
   });
@@ -94,7 +112,8 @@ export function mountSpace(stage, stars, push) {
   }
   function chime(i) {
     if (!soundOn) return;
-    let f = [220, 329.628, 293.665, 440, 392, 523.25, 493.88][i] || 196;
+    const f = i === views.neptune ? 246.942 : i === views.eclipse ? 164.814
+      : [220, 329.628, 293.665, 440, 392, 523.25, 493.88][i] || 196;
     let now = audio.currentTime;
     tone(f, 0.12, 2.9, now);
     tone(1.5 * f, 0.045, 2.6, now + 0.125);
@@ -194,8 +213,9 @@ export function mountSpace(stage, stars, push) {
     pins[hover]?.classList.add("lit");
     if (paused) paint(0);
   }
+  const pinLinks = pins.map((pin) => Array.from($("nav").children).find((a) => a.href === pin.href));
   pins.forEach((pin, i) => {
-    const link = i < 3 ? $('nav a[href="' + pin.pathname + '"]') : null;
+    const link = pinLinks[i];
     for (const el of [pin, link]) {
       if (!el) continue;
       on(el, "pointerenter", (e) => {
@@ -208,6 +228,25 @@ export function mountSpace(stage, stars, push) {
       on(el, "blur", () => light(-1));
     }
   });
+  // Let native pan and pinch win even when a gesture starts on a planet.
+  // Keyboard clicks do not carry pointer movement.
+  let press;
+  on(document, "pointerdown", (event) => {
+    press = event.isPrimary && targets.contains(event.target)
+      ? { x: event.clientX, y: event.clientY, canceled: false }
+      : null;
+  });
+  on(document, "pointercancel", () => { press = null; });
+  on(document, "pointermove", (event) => {
+    if (!press || !event.buttons) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8)
+      press.canceled = true;
+  }, { passive: true });
+  on(targets, "click", (event) => {
+    if (event.detail && (!press || press.canceled)) event.preventDefault();
+    press = null;
+  });
+
   // The map link mounts only on the home route. Delegate to the persistent stage.
   function preview(event) {
     const link = event.target.closest("#trace");
@@ -227,7 +266,25 @@ export function mountSpace(stage, stars, push) {
     if (clean || targets.hidden || scene.moving) return;
     pins.forEach((pin, i) => {
       if (pin.hidden) return;
-      const [x, y, r, angle] = positions[i];
+      const [x, y, r, angle, opacity] = positions[i];
+      // A departing body can be much larger than the viewport. Its preview
+      // link takes over before the invisible hit box can cover the page.
+      const gone =
+        current === -1 &&
+        (journey.progress > 0.5 || opacity < 0.45 ||
+          r > Math.min(w, h) * 0.17 ||
+          x < 22 || x > w - 22 ||
+          y < 22 || y > h - 22);
+      if (gone !== pin.inert) {
+        if (gone && document.activeElement === pin) {
+          const link = i >= 3
+            ? $("#trace")
+            : $("#menu").offsetWidth ? $("#menu") : pinLinks[i];
+          link?.focus({ preventScroll: true });
+        }
+        pin.inert = gone;
+      }
+      if (gone) return;
       const span = i < 3 ? Math.max(52, 2 * r) : 48;
       const dx = Math.min(w - 61 - x, Math.max(61 - x, 0));
       const dy = i < 3 ? Math.max(23, r) + 29 : 37;
@@ -254,14 +311,27 @@ export function mountSpace(stage, stars, push) {
   }
   function paint(dt) {
     if (!scene || !w || !h) return;
+    const home = !clean && current === -1;
+    if (home && dirty) {
+      const p = journey.progress;
+      // Pause freezes the current frame. Further navigation in this mode
+      // uses stills instead of interpolating a camera flight.
+      if (heldProgress != null && Math.round(heldProgress) !== Math.round(p))
+        heldProgress = undefined;
+      const still = heldProgress ?? Math.round(p);
+      scene.seek(sampleJourney(paused ? still : p));
+      if (p > 0.38 && p < 2.9) enhance("gas");
+      if (p > 2.95 && p < 5) enhance("rust");
+    }
+    dirty = false;
     const pp = scene.draw(
       dt,
-      clean ? 0 : mouseX,
-      clean ? 0 : mouseY,
+      clean || home ? 0 : mouseX,
+      clean || home ? 0 : mouseY,
       hover,
       !paused,
       telescope.camera,
-      !clean && current === -1 && targets.hasAttribute("data-trace"),
+      home && journey.progress < 0.2 && targets.hasAttribute("data-trace"),
     );
     stage.toggleAttribute("data-flying", scene.moving);
     stage.toggleAttribute("data-portal", scene.entering);
@@ -271,9 +341,13 @@ export function mountSpace(stage, stars, push) {
   }
   function run(now) {
     frame = 0;
-    if (document.hidden || paused || !scene) return;
+    if (document.hidden || !scene) return;
+    if (paused) {
+      if (dirty) paint(0);
+      return;
+    }
     const dt = now - clock;
-    if (dt >= (scene.moving ? 12 : mobile ? 32 : 23)) {
+    if (dirty || dt >= (scene.moving ? 12 : mobile ? 32 : 23)) {
       clock = now;
       paint(dt / 1000);
       // Drop supersampling only after sustained missed frames. Never oscillate.
@@ -294,7 +368,9 @@ export function mountSpace(stage, stars, push) {
   }
   function refresh() {
     cancelAnimationFrame(frame);
+    frame = 0;
     clock = performance.now();
+    dirty = true;
     paint(0);
     if (!paused && !document.hidden) frame = requestAnimationFrame(run);
     label(
@@ -319,6 +395,8 @@ export function mountSpace(stage, stars, push) {
     h = nh;
     mobile = sm;
     scene.size(w, h, density, mobile, preserve);
+    sampleJourney = journeyPath(w, h, mobile);
+    dirty = true;
     if (!stage.hasAttribute("data-ready")) {
       // Wait for a real layout box. A hidden frame can start at zero size.
       scene.go(current, true);
@@ -330,18 +408,18 @@ export function mountSpace(stage, stars, push) {
     }
   }
   function openTelescope(
-    view = Math.min(4, current + 1),
+    view = telescopeView(current, journey.progress),
     trigger = $("#view"),
   ) {
     if (!scene || !w || !h || clean) return;
+    // Stop any native smooth scroll before the scope takes over.
+    window.scrollTo({ top: scrollY, behavior: "instant" });
     targets.removeAttribute("data-trace");
     light(-1);
-    baseScroll = window.scrollY;
     clean = true;
     hover = -1;
     mouseX = mouseY = 0;
     document.body.classList.add("looking");
-    window.scrollTo(0, 0);
     fit(true);
     telescopeTrigger = trigger;
     enhance("nebula");
@@ -354,11 +432,11 @@ export function mountSpace(stage, stars, push) {
     hover = -1;
     document.body.classList.remove("looking");
     fit(true);
-    scene.go(current, paused);
+    if (current === -1) dirty = true;
+    else scene.go(current, paused);
     paint(0);
     if (restore) {
-      window.scrollTo(0, baseScroll);
-      const trigger = telescopeTrigger?.isConnected
+      const trigger = telescopeTrigger?.getClientRects().length
         ? telescopeTrigger
         : $("#view");
       trigger.focus({ preventScroll: true });
@@ -366,7 +444,12 @@ export function mountSpace(stage, stars, push) {
   }
   function navigate(index, path) {
     const changed = lastPath !== undefined && lastPath !== path;
-    const moved = changed && current !== index;
+    const preview =
+      current === -1 &&
+      index >= 0 &&
+      chapterViews[Math.round(journey.progress)] === index;
+    const returning = journey.navigate(path);
+    const moved = changed && current !== index && !returning && !preview;
     lastPath = path;
     current = index;
     targets.removeAttribute("data-trace");
@@ -374,12 +457,14 @@ export function mountSpace(stage, stars, push) {
     mouseX = mouseY = 0;
     if (clean) exitTelescope(false);
     stage.dataset.origin = location.hash === "#sky" ? "sky" : "index";
-    if (moved) chime(current);
+    if (moved && !paused) chime(current);
     if (scene) {
+      if (index === -1) enhance("horizon", true);
       detail(index);
       fit(changed);
       if (w && h) {
-        scene.go(index, !moved || paused);
+        if (index === -1) dirty = true;
+        else scene.go(index, !moved || paused);
         paint(0);
       }
     }
@@ -419,10 +504,12 @@ export function mountSpace(stage, stars, push) {
     if (e.target.closest?.("input, textarea, select, [contenteditable]"))
       return;
     if (e.key.toLowerCase() === "t" && !e.repeat) {
-      openTelescope();
+      const trigger = e.target.closest?.("button, a, [tabindex]");
+      openTelescope(undefined, trigger ?? $("#view"));
       return;
     }
-    if (e.key === "Escape" && current >= 0)
+    if (e.key === "Escape" && current >= 0) {
+      journey.remember(null);
       push(
         lastPath?.startsWith("/thoughts/")
           ? stage.dataset.origin === "sky"
@@ -432,6 +519,7 @@ export function mountSpace(stage, stars, push) {
             ? "/work"
             : "/",
       );
+    }
   });
   on($("#sound"), "click", sound);
   on($("#view"), "click", () => openTelescope());
@@ -441,6 +529,7 @@ export function mountSpace(stage, stars, push) {
   });
   on($("#play"), "click", () => {
     paused = !paused;
+    heldProgress = paused && current === -1 ? journey.progress : undefined;
     try {
       if (paused) localStorage.setItem(storageKey, "pause");
       else localStorage.removeItem(storageKey);
@@ -479,10 +568,10 @@ export function mountSpace(stage, stars, push) {
     await img.decode();
     return img;
   }
-  function enhance(name) {
+  function enhance(name, low = false) {
     if (!scene || downloaded.has(name)) return;
     downloaded.add(name);
-    const priority = ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
+    const priority = low || ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
     image(prefix + name, priority)
       .then((img) => {
         if (disposed || !scene) return;
@@ -511,6 +600,7 @@ export function mountSpace(stage, stars, push) {
     );
     detail(current);
     fit();
+    if (current === -1) enhance("horizon", true);
   }
   load().catch(() => {
     if (disposed) return;
@@ -527,6 +617,7 @@ export function mountSpace(stage, stars, push) {
       cancelAnimationFrame(frame);
       clearTimeout(suspendTimer);
       audio?.close().catch(() => {});
+      journey.dispose();
       telescope.dispose();
       document.body.classList.remove("looking", "stop");
       delete stage.dataset.ready;

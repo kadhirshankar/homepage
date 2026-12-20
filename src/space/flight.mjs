@@ -1,5 +1,6 @@
+import { slots, views } from "./destinations.mjs";
 // Bodies use screen-space [x, y, radius, inclination, visibility].
-// The last tuple describes the view into the star field, including the
+// The sky tuple describes the view into the star field, including the
 // vanishing point multiplied by depth so redirects stay continuous.
 export const SUN_ANGLE = 0.394;
 const sx = Math.sin(SUN_ANGLE);
@@ -53,10 +54,29 @@ export function overview(w, h, portrait, telescope = false) {
     i === 1 ? -0.365 : 0,
     1,
   ]);
-  return [...bodies, [0, 0, 1, 0, 0]];
+  // Distant origins for the two deep-space chapters. These are outside
+  // the six Telescope hit targets and stay dark in the wide view.
+  const pose = [...bodies, [0, 0, 1, 0, 0]];
+  pose[slots.neptune] = [w * 0.69, h * 0.53, unit * 0.023, 0, 0];
+  pose[slots.eclipse] = [w * 0.57, h * 0.37, unit * 0.012, 0, 0];
+  return pose;
 }
 
 export function framing(view, w, h, portrait) {
+  if (view === views.neptune || view === views.eclipse) {
+    const eclipse = view === views.eclipse;
+    const pose = framing(views.mars, w, h, portrait);
+    pose[slots.mars][4] = 0;
+    const slot = eclipse ? slots.eclipse : slots.neptune;
+    const radius = portrait ? Math.min(0.28 * w, 0.125 * h) : Math.min(0.242 * w, 0.369 * h);
+    pose[slot] = [
+      w * (portrait ? 0.56 : eclipse ? 0.74 : 0.79),
+      h * (portrait ? 0.234 : 0.51),
+      radius * (eclipse ? 0.62 : 1), 0, 1,
+    ];
+    pose[slots.sky] = eclipse ? [0.14, -0.24, 1.24, 1.15, 0] : [-0.18, 0.22, 1.2, 1.06, 0];
+    return pose;
+  }
   const scope = view >= 7;
   const pose = overview(w, h, portrait, scope);
   if (view === -1 || view === 7) return pose;
@@ -255,14 +275,15 @@ export function cameraPath() {
     target = framing(next, width, height, portrait);
     const wasNear = origin[6][3] > 0.55;
     const near = target[6][3] > 0.55;
-    const active = (pose) => pose.findIndex((v, i) => i < 6 && v[4] > 0.55);
+    const active = (pose) => pose.findIndex((v, i) => i !== slots.sky && v[4] > 0.55);
     const change = near && wasNear && active(origin) !== active(target);
     via = change ? overview(width, height, portrait, true) : null;
     // Only actual inward journeys use the portal. A close-up that is
     // reframed in Telescope, a history return to the map or a deep link
     // keeps its normal navigation behavior.
     destination =
-      !instant && near && (!wasNear || change) ? active(target) : -1;
+      !instant && near && (!wasNear || change) && active(target) < slots.sky
+        ? active(target) : -1;
     portal = null;
     duration = instant
       ? 0
@@ -305,6 +326,12 @@ export function cameraPath() {
     size,
     go,
     step,
+    seek(pose) {
+      current = pose;
+      view = destination = -1;
+      elapsed = duration = 0;
+      portal = null;
+    },
     get portal() {
       return portal;
     },

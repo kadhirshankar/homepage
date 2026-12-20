@@ -1,3 +1,5 @@
+import { chapters } from "../src/space/destinations.mjs";
+import { profile } from "../src/content.ts";
 import { page } from "./html.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,11 +9,12 @@ import { cameraLimits, magnify, pickObject } from "../src/space/telescope.mjs";
 test("homepage keeps projects and biography off the landing view", () => {
   const home = page("index");
   assert.match(home, /<h1[^>]*>.*Kadhir.*Shankar.*<\/h1>/s);
-  assert.doesNotMatch(
-    home,
-    /Huntington|VitalSense|GroundTruth|I study computer/,
-  );
-  for (const slug of ["stars", "thoughts", "about", "work"]) {
+  const [opening, previews] = home.split('id="earth"');
+  assert.match(opening, /id="arrival".*<h1/s);
+  assert.doesNotMatch(opening, /<p[ >]|I study computer|My dad|<h2/);
+  assert.doesNotMatch(home, /Huntington|VitalSense|GroundTruth|href="\/work\//);
+  assert.match(previews, /earth-title.*<p>.*href="\/about".*saturn-title.*<p>.*href="\/work"/s);
+  for (const slug of ["stars", "thoughts", "about", "work", "research", "philosophy"]) {
     assert.ok(home.includes('href="/' + slug + '"'));
     assert.ok(page(slug).includes("<h1"));
   }
@@ -111,4 +114,15 @@ test("the sky stays uncluttered and controls have visible icons", () => {
       );
     }
   }
+});
+
+test("homepage chapters follow the camera order and finish with working contact links", () => {
+  const home = page("index");
+  const ids = [...home.matchAll(/class="chapter" id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, chapters);
+  const closing = home.split('id="contact"')[1].split("</section>")[0];
+  for (const url of ["mailto:" + profile.email, ...profile.links.map((p) => p.href)])
+    assert.ok(closing.includes('href="' + url + '"'));
+  assert.ok(page("research").includes("https://www.usgs.gov/landsat-missions/landsat-data-access"));
+  assert.ok(page("philosophy").includes("free Tuesday"));
 });

@@ -4,6 +4,7 @@ import { profile, stars } from "@/content";
 import { siteUrl } from "@/meta";
 import { Stage } from "@/space/stage";
 import "./globals.css";
+import "./journey.css";
 
 const dmSans = localFont({
   src: [

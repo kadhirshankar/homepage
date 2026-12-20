@@ -1,6 +1,6 @@
 # Homepage
 
-Kadhir Shankar’s personal site, built with Next.js, TypeScript and Canvas. The header and the sky lead to the same pages. A visitor can open a case study or essay directly, with or without JavaScript.
+Kadhir Shankar’s personal site, built with Next.js, TypeScript and Canvas. Scroll through the chapters, use the header or select a world in the opening sky. A visitor can open a case study or essay directly, with or without JavaScript.
 
 ## Development
 
@@ -15,14 +15,16 @@ Open [the local site](http://127.0.0.1:3200). Run `npm run check` for lint, prod
 
 ## Content
 
-Edit [src/content.ts](src/content.ts). Keep published slugs stable so existing links continue to work.
+Edit [src/content.ts](src/content.ts) for the profile, work and essays. The research note and reflection live in their respective route files. Keep published slugs stable so existing links continue to work.
 
 | Route              | Content                                            |
 | ------------------ | -------------------------------------------------- |
-| `/`                | Name and sky                                       |
+| `/`                | Opening, chapter previews and contact links        |
 | `/about`           | Introduction, email and profile links              |
 | `/work`            | Case studies in the order defined by `projects`    |
 | `/work/[slug]`     | Project details, related links and next case study |
+| `/research`        | Space research and evidence                        |
+| `/philosophy`      | Personal reflection                                |
 | `/thoughts`        | Published entries in reading order                 |
 | `/thoughts/[slug]` | Individual essay                                   |
 | `/stars`           | Three featured essays                              |
@@ -34,6 +36,8 @@ Set `draft: true` to leave a thought out of the built pages. To feature a differ
 ## Scene
 
 A single [stage](src/space/stage.tsx) persists across routes. [Runtime](src/space/runtime.mjs) loads the [opening textures](src/space/textures.mjs), then fetches a higher-resolution image for the selected object. [Scene](src/space/scene.mjs) draws the worlds. [Flight](src/space/flight.mjs) controls the camera and [portal](src/space/portal.mjs). A poster and regular links remain available when the canvas cannot start.
+
+[Destinations](src/space/destinations.mjs) defines the chapter order and links. The [camera path](src/space/journey.mjs) follows native scroll position. [Ambient stars](src/space/sky.mjs) share the scene clock, which stops while paused or offscreen.
 
 Select a planet to visit a section or a bright star to read an essay. Direct links, paused motion and reduced motion skip the flight. Audio starts muted.
 

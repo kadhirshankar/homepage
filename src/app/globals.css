@@ -799,14 +799,15 @@ body.stop * {
 body.looking {
   overflow: hidden;
 }
-body.looking #stage {
-  height: 100dvh;
-  min-height: 0;
-  max-height: 100dvh;
+/* Keep the underlying document at its original scroll position. */
+body.looking :is(#journey, #trace, #content, #targets, header, .tools, .mask, .veil, #chart) {
+  visibility: hidden;
+  pointer-events: none;
 }
-body.looking
-  :is(.hero, #trace, #content, #targets, header, .tools, .mask, .veil, #chart) {
-  display: none !important;
+body.looking #space,
+body.looking #scope {
+  position: fixed;
+  height: 100dvh;
 }
 body.looking #space {
   z-index: 0;

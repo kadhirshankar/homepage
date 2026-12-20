@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components";
+import { sections } from "./destinations.mjs";
 import { Controls } from "./controls";
 import { mountSpace } from "./runtime.mjs";
 
@@ -14,11 +15,7 @@ type Props = {
   links: Destination[];
   stars: Destination[];
 };
-const planets = [
-  { label: "About", href: "/about" },
-  { label: "Work", href: "/work" },
-  { label: "Thoughts", href: "/thoughts" },
-];
+const planets = sections.filter((s) => s.view < 3).sort((a, b) => a.view - b.view);
 
 export function Stage({ children, name, initials, stars, links }: Props) {
   const path = usePathname().replace(/\/+$/, "") || "/";
@@ -28,7 +25,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
   const home = path === "/",
     map = path === "/stars";
   const index = stars.findIndex((s) => s.href === path);
-  const planet = planets.findIndex(
+  const planet = sections.find(
     (p) => p.href === path || path.startsWith(p.href + "/"),
   );
   const camera = home
@@ -37,11 +34,9 @@ export function Stage({ children, name, initials, stars, links }: Props) {
       ? 3
       : index >= 0
         ? index + 4
-        : planet >= 0
-          ? planet
-          : 2;
+        : planet?.view ?? 2;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const instance = mountSpace(stage.current!, stars, (url: string) =>
       router.push(url),
     );
@@ -51,7 +46,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
       runtime.current = null;
     };
   }, [router, stars]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     runtime.current?.navigate(camera, path);
   }, [camera, path, router, stars]);
 
@@ -64,12 +59,21 @@ export function Stage({ children, name, initials, stars, links }: Props) {
       <canvas id="space" aria-hidden="true" />
       <div className="mask" />
       <div className="veil" />
+      {home && <a href="#earth" className="skip">Skip to introduction</a>}
       <header>
         <Link href="/" aria-label={name + " home"} id="brand">
           {initials}
         </Link>
-        <nav aria-label="Sections">
-          {planets.map((p) => (
+        <button
+          type="button"
+          id="menu"
+          aria-controls="sections"
+          aria-expanded="false"
+        >
+          Menu
+        </button>
+        <nav id="sections" aria-label="Sections">
+          {sections.map((p) => (
             <Link
               key={p.href}
               href={p.href}

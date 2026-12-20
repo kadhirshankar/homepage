@@ -10,6 +10,8 @@ const slugs = [
   "about",
   "stars",
   "work",
+  "research",
+  "philosophy",
   "thoughts",
   ...projects.map((p) => "work/" + p.slug),
   ...notes.map((n) => "thoughts/" + n.slug),
@@ -40,7 +42,9 @@ test("internal paths, public links and contact destinations resolve to the inten
   for (const slug of slugs) {
     const html = page(slug);
     for (const [, href] of html.matchAll(/<a\b[^>]*? href="([^"]+)"/g)) {
-      if (href.startsWith("/"))
+      if (href.startsWith("#"))
+        assert(html.includes('id="' + href.slice(1) + '"'), "Missing " + href);
+      else if (href.startsWith("/"))
         assert(
           slugs.includes(href.slice(1).split("#")[0]),
           slug + " → " + href,

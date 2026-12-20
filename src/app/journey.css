@@ -1,0 +1,325 @@
+html:has(#stage.home) {
+  scrollbar-gutter: stable;
+}
+
+/* The sky uses viewport coordinates. Only the HTML chapters add page height. */
+.home :is(#space, #targets, .mask, .veil) {
+  position: fixed;
+  height: 100dvh;
+}
+.home :is(header, #trace, .tools) {
+  position: fixed;
+}
+.home {
+  /* The camera tracks measured stops. Anchoring to a changing line of
+     text can otherwise pull a reader off course when a scrollbar appears. */
+  overflow-anchor: none;
+  --dock: max(18px, 4.3svh, env(safe-area-inset-bottom));
+  --edge: max(var(--side), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.home header {
+  left: var(--edge);
+  right: var(--edge);
+}
+#stage.home:not([data-ready]) {
+  background: none;
+}
+#stage.home:not([data-ready]) .veil {
+  opacity: 1;
+  background: #020308 url("/space/wide.webp") center / cover no-repeat;
+}
+.home .mask {
+  background: linear-gradient(#0104119e, transparent 17%, transparent 80%, #01031099);
+}
+#journey {
+  position: relative;
+  pointer-events: none;
+  z-index: 2;
+}
+.chapter {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: max(90px, 11svh) var(--edge) max(98px, 11svh);
+}
+.home .hero {
+  left: var(--edge);
+  translate: 0 var(--rise, 0);
+}
+.home .hero h1 {
+  pointer-events: none;
+}
+.introduction {
+  --tint: 0.74;
+  translate: 0 var(--offset, 0);
+  position: relative;
+  width: min(29.75rem, 40vw);
+  padding: clamp(24px, 2.45vw, 38px);
+  padding-bottom: clamp(15px, 1.65vw, 26px);
+  border-radius: 22px;
+  color: #f9fbff;
+  border: 1px solid #d3e2ff3d;
+  background: #0b1220;
+  box-shadow: inset 0 1px #ebf4ff17, 0 12px 48px #0003;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+#saturn .introduction {
+  --tint: 0.63;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .introduction {
+    background: linear-gradient(125deg, #d9edff0d, transparent 44%),
+      rgb(7 15 29 / var(--tint));
+    -webkit-backdrop-filter: blur(15px) saturate(115%);
+    backdrop-filter: blur(15px) saturate(115%);
+  }
+}
+.introduction::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  height: 1px;
+  left: 6%;
+  right: 46%;
+  background: linear-gradient(90deg, transparent, #ffffff88 20%, transparent);
+}
+.introduction h2 {
+  margin: 0 0 0.38em;
+  font-size: clamp(2.125rem, 3.25vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.047em;
+}
+.introduction p {
+  color: #edf3ff;
+  font-size: clamp(1.125rem, 1.6vw, 1.4375rem);
+  letter-spacing: -0.02em;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.introduction a {
+  margin-top: clamp(14px, 1.7vw, 25px);
+  font-size: clamp(1rem, 1.27vw, 1.1875rem);
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  gap: 7px;
+  border-radius: 4px;
+}
+.introduction a svg {
+  transition: transform 200ms var(--ease);
+}
+.introduction a:is(:hover, :focus-visible) svg {
+  transform: translateX(3px);
+}
+.home :is(.tools, #trace), #advance {
+  bottom: var(--dock);
+  color: #e3eaf7;
+}
+.home .tools, #advance {
+  gap: 0;
+  background: #0a111f9e;
+  border: 1px solid #d6e6ff38;
+  box-shadow: inset 0 1px #fff1;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-radius: 40px;
+}
+.home .tools {
+  right: var(--edge);
+}
+.home #trace {
+  left: var(--edge);
+  text-shadow: 0 1px 5px #000, 0 1px 10px #020308;
+  border-radius: 30px;
+}
+#advance {
+  position: fixed;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  left: calc(50% - 23px);
+  transition: background-color 180ms, border-color 180ms;
+}
+#advance[href="#earth"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#advance[href="#arrival"] svg {
+  transform: rotate(180deg);
+}
+#advance:is(:hover, :focus-visible) {
+  border-color: #ebf4ff66;
+  background-color: #162135cc;
+}
+#menu {
+  display: none;
+}
+.skip {
+  position: fixed;
+  z-index: 10;
+  left: var(--edge);
+  top: 8px;
+  color: white;
+  background: #0b1220;
+  padding-inline: 18px;
+  border-radius: 99px;
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: none;
+}
+body.looking :is(#advance, .skip) {
+  display: none;
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  #stage.home:not([data-ready]) .veil {
+    background-image: url("/space/portrait.webp");
+  }
+  .chapter:not(#arrival) {
+    align-items: flex-end;
+    padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
+    padding-bottom: max(15svh, calc(var(--dock) + 71px));
+  }
+  .introduction {
+    width: min(100%, 29.75rem);
+    padding: clamp(20px, 5.8vw, 28px);
+    padding-bottom: 12px;
+  }
+  .introduction h2 {
+    font-size: clamp(1.875rem, 6vw, 2.4rem);
+  }
+}
+@media (max-width: 760px) {
+  #stage[data-menu-ready] #menu {
+    display: inline-flex;
+    min-width: 48px;
+    color: #f4f7ff;
+    text-shadow: 0 1px 5px #000;
+  }
+  #stage[data-menu-ready] #menu[aria-expanded="false"] + nav {
+    display: none;
+  }
+  #stage[data-menu-ready] nav {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 10px 18px;
+    background: #090f1fee;
+    border: 1px solid #d6e6ff3d;
+    box-shadow: 0 10px 40px #0006;
+    border-radius: 18px;
+    font-size: 1rem;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    min-width: 158px;
+  }
+  #stage[data-menu-ready] nav a {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+@media (max-width: 510px) {
+  .home #trace {
+    max-width: calc(50% - var(--edge) - 68px);
+    line-height: 1.1;
+    text-align: center;
+  }
+  .home #trace svg {
+    display: none;
+  }
+  #advance {
+    left: calc(50% - 53px);
+  }
+}
+@media (max-width: 365px) {
+  .home .tools { right: 8px; }
+  .home #trace { left: 12px; width: 54px; }
+  .home #trace svg { display: block; }
+  .home #trace span { display: none; }
+  #advance { left: calc(50% - 58px); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  #stage.home:not([data-ready]) .veil {
+    background-image: url("/space/wide.webp");
+  }
+  .home { --dock: max(7px, env(safe-area-inset-bottom)); }
+  .chapter:not(#arrival) {
+    padding-block: 62px;
+    align-items: center;
+  }
+  .introduction {
+    width: min(24rem, 52vw);
+    padding: 14px 20px 6px;
+    border-radius: 16px;
+  }
+  .introduction p { font-size: 1rem; }
+  .introduction h2 { font-size: 1.65rem; }
+  .introduction a { margin-top: 4px; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .introduction, .home .tools, #advance {
+    background: #080f1c;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Fade the outgoing content before it meets the fixed navigation.
+   Keyboard focus always brings a chapter back into view. */
+#journey #arrival,
+#journey .chapter:not(:focus-within) {
+  opacity: var(--visibility, 1);
+}
+#journey .chapter[data-faded]:not(:focus-within) .introduction {
+  pointer-events: none;
+}
+.home .pin[inert] { visibility: hidden; }
+
+/* Without scripting the down arrow is a single link on the opening. */
+#stage:not([data-menu-ready]) #advance {
+  position: absolute;
+  top: calc(100svh - var(--dock) - 46px);
+  bottom: auto;
+}
+.chapter :is(h1, h2, a) { scroll-margin-block: 25svh; }
+
+#contact .outbound {
+  margin-top: 15px;
+  column-gap: clamp(12px, 1.55vw, 23px);
+}
+#contact .outbound a {
+  font-size: 1rem;
+  margin-top: 0;
+  gap: 3px;
+}
+article h2 {
+  margin: 0 0 0.85em;
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+@media (max-width: 930px) {
+  nav { gap: 18px; }
+  #contact .outbound svg { display: none; }
+}
+@media (max-width: 760px) {
+  #stage:not([data-menu-ready]) nav {
+    flex-wrap: wrap;
+    gap: 0 13px;
+    justify-content: flex-end;
+    max-width: 80%;
+  }
+  #stage.home:not([data-menu-ready]) header {
+    position: absolute;
+  }
+  #stage.home:not([data-menu-ready]) .hero {
+    top: max(138px, 16svh);
+  }
+}
