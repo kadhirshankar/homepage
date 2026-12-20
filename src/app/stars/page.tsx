@@ -10,7 +10,6 @@ export default function Stars() {
         Close map
       </Link>
       <h1 tabIndex={-1}>Star map</h1>
-      <p>Pick a star to open a question I keep coming back to.</p>
       <div className="star-list">
         {stars.map((s) => (
           <Link key={s.href} href={s.href + "#sky"} className="topic">

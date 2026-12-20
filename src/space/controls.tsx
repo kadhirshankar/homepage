@@ -26,7 +26,6 @@ export function Controls() {
           title="Open telescope (T)"
         >
           <Icon name="Telescope" />
-          <span>Telescope</span>
         </button>
       </div>
       <section id="scope" aria-label="Telescope" hidden>
@@ -79,19 +78,7 @@ export function Controls() {
           </div>
         </div>
         <div id="scope-tray">
-          <div id="navigation-hint" aria-live="polite">
-            Select a planet or zoom in
-          </div>
           <div className="scope-dock">
-            <div className="scope-group tour-part">
-              <button
-                id="tour"
-                title="Start guided tour"
-                aria-label="Start guided tour"
-              >
-                <Icon name="Play" /> <span>Tour</span>
-              </button>
-            </div>
             <div
               className="scope-group views"
               aria-label="Telescope views"

@@ -4,7 +4,7 @@ import { Stage } from "@/space/stage";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#03050d",
+  themeColor: "#020308",
   viewportFit: "cover",
 };
 export const metadata: Metadata = {

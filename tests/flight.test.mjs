@@ -1,0 +1,116 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  cameraPath,
+  framing,
+  project,
+  SUN_ANGLE,
+} from "../src/space/flight.mjs";
+import { pickObject } from "../src/space/telescope.mjs";
+
+const sizes = [
+  [320, 500, true],
+  [390, 844, true],
+  [768, 1024, true],
+  [667, 375, false],
+  [1366, 768, false],
+  [1728, 948, false],
+  [3440, 1440, false],
+];
+test("wide views leave room around each selectable object", () => {
+  for (const size of sizes) {
+    const [w, h] = size;
+    for (const view of [-1, 7]) {
+      const sky = framing(view, ...size);
+      for (const [i, [x, y, r]] of sky.slice(0, 6).entries()) {
+        assert.equal(pickObject(sky, x, y), i);
+        assert(x >= 24 && x <= w - 24 && y >= 24 && y <= h - 24);
+        if (view === -1) assert(r < 0.09 * h);
+      }
+    }
+  }
+});
+test("the camera moves through a geometric midpoint and tracks the sunrise", () => {
+  for (const size of sizes) {
+    const start = framing(-1, ...size);
+    for (const id of [0, 1, 2, 4, 5, 6]) {
+      const end = framing(id, ...size);
+      const body = id > 3 ? id - 1 : id;
+      const r = start[body][2],
+        R = end[body][2];
+      assert(R / r > (id === 0 ? 14 : id >= 4 ? 45 : 2.8));
+      const middle = project(start, end, 0.5);
+      assert(Math.abs(middle[body][2] - Math.sqrt(r * R)) < 1e-6);
+      if (id === 0)
+        for (const [axis, offset] of [
+          Math.sin(SUN_ANGLE),
+          -Math.cos(SUN_ANGLE),
+        ].entries()) {
+          const limb = (p) => p[0][axis] + p[0][2] * offset;
+          assert(Math.abs(limb(middle) - (limb(start) + limb(end)) / 2) < 1e-6);
+        }
+    }
+  }
+});
+test("reversing a flight starts at the visible frame, including between destinations", () => {
+  const camera = cameraPath(),
+    size = [1440, 900, false];
+  camera.size(...size);
+  for (const from of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    for (const to of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      camera.go(from, true);
+      camera.go(to);
+      const frame = camera.step(0.71, true);
+      assert(frame.flat().every(Number.isFinite));
+      camera.go(from);
+      assert.deepEqual(camera.step(0, true), frame);
+      assert.deepEqual(camera.step(3, true), framing(from, ...size));
+      assert(!camera.moving);
+    }
+  }
+});
+test("motion off, interrupted visits and viewport changes always land exactly", () => {
+  const camera = cameraPath();
+  camera.size(1440, 900, false);
+  camera.go(1);
+  camera.step(0.6, true);
+  assert(camera.moving);
+  assert.deepEqual(camera.step(0, false), framing(1, 1440, 900, false));
+  assert(!camera.moving);
+  camera.go(0);
+  camera.step(0.97, true);
+  camera.size(390, 844, true);
+  assert.deepEqual(camera.step(0.05, true), framing(0, 390, 844, true));
+  camera.go(3, true);
+  assert.deepEqual(camera.step(0, true), framing(3, 390, 844, true));
+  assert(!camera.moving);
+});
+
+test("short screens keep the target in place when the reading layout grows", () => {
+  const path = cameraPath();
+  path.size(667, 375, false);
+  const opening = path.step(0, true);
+  path.size(652, 680, true, true);
+  path.go(1);
+  assert.deepEqual(path.step(0, true), opening);
+  const close = path.step(2, true);
+  assert.deepEqual(close, framing(1, 652, 680, true));
+  assert(close[1][1] - close[1][2] > 60);
+  path.size(667, 375, false, true);
+  path.go(-1);
+  assert.deepEqual(path.step(0, true), close);
+  assert.deepEqual(path.step(2, true), opening);
+});
+
+test("a scrollbar appearing after navigation does not skip the flight", () => {
+  const path = cameraPath();
+  path.size(320, 568, true);
+  path.go(1);
+  const start = path.step(0.19, true);
+  path.size(305, 680, true);
+  const next = path.step(0.01, true);
+  assert(path.moving);
+  assert(Math.abs(next[1][2] - start[1][2]) < 1);
+  assert.deepEqual(path.step(2, true), framing(1, 305, 680, true));
+  assert(!path.moving);
+});

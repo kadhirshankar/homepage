@@ -43,9 +43,9 @@ Three featured notes each own one star. To promote another note, move the entire
 | `/stars` | Constellation |
 | `/thoughts/[slug]` | An individual note |
 
-Press **T** for Telescope. Start Tour or use 0–4 to choose a view. Drag the red planet at 1× to spin it. Zoom via the wheel, pinch or the + and − buttons. Drag to pan, press R to reset and H to hide the controls. Escape restores controls, ends a tour or leaves Telescope. If motion is paused, press Play to enable Tour.
+Select a planet or use the header to fly to a section. The three bright stars open notes. Press **T** for Telescope and use 0–4 to choose a view. Drag the red planet at 1× to spin it. Zoom via the wheel, pinch or the + and − buttons. Drag to pan, press R to reset and H to hide the controls. Escape restores hidden controls or leaves Telescope. Paused and reduced-motion visits go straight to the destination.
 
-The page layout keeps a single scene alive across visits. [Stage](src/space/stage.tsx) selects the view for a route. [Runtime](src/space/runtime.mjs) manages input, asset loading, sound and cleanup. [Scene](src/space/scene.mjs) draws the worlds. [Telescope](src/space/telescope.mjs) handles camera input and the tour. Small screens use the lighter textures. A static background and regular page links remain available with JavaScript disabled, data saving enabled or missing textures.
+The page layout keeps a single scene alive across visits. [Stage](src/space/stage.tsx) selects the view for a route. [Runtime](src/space/runtime.mjs) manages input, asset loading, sound and cleanup. [Scene](src/space/scene.mjs) draws the worlds. [Flight](src/space/flight.mjs) sets their positions, scale and camera paths. [Telescope](src/space/telescope.mjs) handles camera input. Small screens use the lighter textures. A static background and regular page links remain available with JavaScript disabled, data saving enabled or missing textures.
 
 ## Validate
 

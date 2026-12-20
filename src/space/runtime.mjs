@@ -141,61 +141,52 @@ export function mountSpace(stage, stars, push) {
       $("#scope-sound").hidden = true;
     }
   }
+  // The ordinary navigation and the objects in the sky share one highlight.
+  function light(index) {
+    const next = clean || targets.hidden || scene?.moving ? -1 : index;
+    if (hover === next) return;
+    pins[hover]?.classList.remove("lit");
+    hover = next;
+    pins[hover]?.classList.add("lit");
+    if (paused) paint(0);
+  }
   pins.forEach((pin, i) => {
-    function set(n) {
-      hover = n;
-      if (paused) paint(0);
+    const link = i < 3 ? $('nav a[href="' + pin.pathname + '"]') : null;
+    for (const el of [pin, link]) {
+      if (!el) continue;
+      on(el, "pointerenter", (e) => {
+        if (e.pointerType !== "touch") light(i);
+      });
+      on(el, "pointerleave", () => light(-1));
+      on(el, "focus", () => {
+        if (el.matches(":focus-visible")) light(i);
+      });
+      on(el, "blur", () => light(-1));
     }
-    for (const type of ["pointerenter", "focus"]) on(pin, type, () => set(i));
-    for (const type of ["pointerleave", "blur"]) on(pin, type, () => set(-1));
   });
+  // The map link mounts only on the home route. Delegate to the persistent stage.
+  function preview(event) {
+    const link = event.target.closest("#trace");
+    if (
+      !link ||
+      link.contains(event.relatedTarget) ||
+      event.pointerType === "touch"
+    )
+      return;
+    const show = event.type === "pointerover" || event.type === "focusin";
+    targets.toggleAttribute("data-trace", show);
+    if (paused) paint(0);
+  }
+  for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
+    on(stage, type, preview);
   function position(positions) {
-    if (clean || targets.hidden) return;
-    positions.slice(0, 6).forEach(([xx, yy, r], i) => {
-      const pin = pins[i];
+    if (clean || targets.hidden || scene.moving) return;
+    pins.forEach((pin, i) => {
       if (pin.hidden) return;
-      let x = xx,
-        y = yy,
-        sz = 48,
-        dx = 0,
-        dy = 0,
-        sx = 0,
-        sy = 0;
-      if (i === 0) {
-        const p = mobile ? (w < 380 ? 0.213 : 0.172) : 0.176;
-        x = xx + r * Math.sin(p);
-        y = yy - r * Math.cos(p);
-        sz = mobile ? 65 : 112;
-        sx = 0;
-        sy = 0;
-        dx = mobile ? 24 : -14;
-        dy = mobile ? -43 : h < 520 ? -36 : -54;
-      } else if (i === 1) {
-        sz = r * 1.96;
-        sx = -r * 0.49;
-        sy = -r * 0.54;
-        dx = sx - (mobile || h < 520 ? 52 : 68);
-        dy = sy - (mobile ? (h <= 730 ? 27 : 35) : h < 520 ? 29 : 44);
-      } else if (i === 2) {
-        sz = r * 1.98;
-        sx = (mobile ? 0.6 : -0.61) * r;
-        sy = r * 0.34;
-        dx = sx + (mobile ? 60 : -73);
-        dy = sy + (mobile ? 20 : h < 570 ? 10 : 30);
-      } else {
-        dx = 0;
-        dy = mobile ? 44 : 50;
-        if (mobile && current === 3) {
-          dy = 0;
-          dx = i === 4 ? -84 : 88;
-        }
-        if (!mobile && current === 3 && h < 520 && i === 5) {
-          dy = 0;
-          dx = -80;
-        }
-      }
-      dx = Math.min(w - 57 - x, Math.max(57 - x, dx));
-      if (i === 0 && mobile) dx = Math.max(dx, 57 - x);
+      const [x, y, r, angle] = positions[i];
+      const span = i < 3 ? Math.max(52, 2 * r) : 48;
+      const dx = Math.min(w - 61 - x, Math.max(61 - x, 0));
+      const dy = i < 3 ? Math.max(23, r) + 29 : 37;
       const style = pin.style;
       style.transform =
         "translate3d(" +
@@ -203,27 +194,17 @@ export function mountSpace(stage, stars, push) {
         "px," +
         y.toFixed(2) +
         "px,0) translate(-50%,-50%)";
-      const stamp = [r, sz, dx, dy, sx, sy].map((n) => n.toFixed(2)).join(",");
+      const stamp = [r, angle, dx].join(",");
       if (pin.geometry === stamp) return;
       pin.geometry = stamp;
-      style.width = style.height = sz + "px";
-      if (i < 2) {
-        const area = pin.firstElementChild.style;
-        area.width = (i ? 4.44 : 2) * r + "px";
-        area.height = (i ? 1.21 : 2) * r + "px";
-        area.transform =
-          "translate(-50%,-50%) " +
-          (i
-            ? "rotate(-.36rad)"
-            : "translate(" + (xx - x) + "px," + (yy - y) + "px)");
-      }
+      style.width = style.height = span + "px";
       style.setProperty("--x", dx + "px");
       style.setProperty("--y", dy + "px");
-      if (i < 3) {
-        style.setProperty("--sx", sx + "px");
-        style.setProperty("--sy", sy + "px");
-        style.setProperty("--distance", Math.hypot(dx - sx, dy - sy) + "px");
-        style.setProperty("--angle", Math.atan2(dy - sy, dx - sx) + "rad");
+      if (i < 2) {
+        const area = pin.firstElementChild.style;
+        area.width = (i ? 4.52 : 2) * r + "px";
+        area.height = (i ? 1.23 : 2) * r + "px";
+        area.transform = "translate(-50%,-50%) rotate(" + angle + "rad)";
       }
     });
   }
@@ -236,7 +217,9 @@ export function mountSpace(stage, stars, push) {
       hover,
       !paused,
       telescope.camera,
+      !clean && current === -1 && targets.hasAttribute("data-trace"),
     );
+    stage.toggleAttribute("data-flying", scene.moving);
     if (clean) telescope.update(pp);
     position(pp);
   }
@@ -244,7 +227,7 @@ export function mountSpace(stage, stars, push) {
     frame = 0;
     if (document.hidden || paused || !scene) return;
     const dt = now - clock;
-    if (dt >= (mobile ? 32 : 23)) {
+    if (dt >= (scene.moving ? 12 : mobile ? 32 : 23)) {
       clock = now;
       paint(dt / 1000);
       // Drop supersampling only after sustained missed frames. Never oscillate.
@@ -276,7 +259,7 @@ export function mountSpace(stage, stars, push) {
     document.body.classList.toggle("stop", paused);
     telescope.sync();
   }
-  function fit() {
+  function fit(preserve = false) {
     const nw = $("#space").clientWidth,
       nh = $("#space").clientHeight,
       sm =
@@ -288,18 +271,28 @@ export function mountSpace(stage, stars, push) {
     w = nw;
     h = nh;
     mobile = sm;
-    scene.size(w, h, density, mobile);
-    paint(0);
+    scene.size(w, h, density, mobile, preserve);
+    if (!stage.hasAttribute("data-ready")) {
+      // Wait for a real layout box. A hidden frame can start at zero size.
+      scene.go(current, true);
+      refresh();
+      stage.dataset.ready = "true";
+      $(".tools").hidden = false;
+    } else {
+      paint(0);
+    }
   }
   function openTelescope() {
-    if (!scene || clean) return;
+    if (!scene || !w || !h || clean) return;
+    targets.removeAttribute("data-trace");
+    light(-1);
     baseScroll = window.scrollY;
     clean = true;
     hover = -1;
     mouseX = mouseY = 0;
     document.body.classList.add("looking");
     window.scrollTo(0, 0);
-    fit();
+    fit(true);
     telescope.open(Math.min(4, current + 1));
   }
   function exitTelescope(restore = true) {
@@ -308,7 +301,7 @@ export function mountSpace(stage, stars, push) {
     telescope.close();
     hover = -1;
     document.body.classList.remove("looking");
-    fit();
+    fit(true);
     scene.go(current, paused);
     paint(0);
     if (restore) {
@@ -320,22 +313,18 @@ export function mountSpace(stage, stars, push) {
     const changed = lastPath !== undefined && lastPath !== path;
     lastPath = path;
     current = index;
-    hover = -1;
+    targets.removeAttribute("data-trace");
+    light(-1);
     mouseX = mouseY = 0;
     if (clean) exitTelescope(false);
     stage.dataset.origin = location.hash === "#sky" ? "sky" : "index";
-    if (changed) {
-      chime(current);
-      $("#targets").classList.remove("arriving");
-      if (current === -1 || current === 3) {
-        void targets.offsetWidth;
-        targets.classList.add("arriving");
-      }
-    }
+    if (changed) chime(current);
     if (scene) {
-      fit();
-      scene.go(index, !changed || paused);
-      paint(0);
+      fit(changed);
+      if (w && h) {
+        scene.go(index, !changed || paused);
+        paint(0);
+      }
     }
   }
   on(window, "popstate", () => {
@@ -407,10 +396,10 @@ export function mountSpace(stage, stars, push) {
     }
     refresh();
   });
-  on(window, "resize", fit);
+  on(window, "resize", () => fit());
   if (window.ResizeObserver) {
-    observer = new ResizeObserver(fit);
-    observer.observe(stage);
+    observer = new ResizeObserver(() => fit());
+    observer.observe($("#space"));
   }
   async function load() {
     const connection = navigator.connection;
@@ -421,12 +410,14 @@ export function mountSpace(stage, stars, push) {
         : "/space/";
     const textures = {};
     await Promise.all(
-      ["nebula", "rust", "moon", "gas", "horizon"].map(async (name) => {
-        const img = new Image();
-        img.src = prefix + name + ".webp";
-        await img.decode();
-        textures[name] = img;
-      }),
+      ["nebula", "rust", "moon", "gas", "horizon", "flare"].map(
+        async (name) => {
+          const img = new Image();
+          img.src = prefix + name + ".webp";
+          await img.decode();
+          textures[name] = img;
+        },
+      ),
     );
     if (disposed) return;
     scene = Cosmos(
@@ -435,11 +426,6 @@ export function mountSpace(stage, stars, push) {
       textures,
     );
     fit();
-    if (!w || !h) scene.size(2, 2, 1, true);
-    scene.go(current, true);
-    refresh();
-    stage.dataset.ready = "true";
-    $(".tools").hidden = false;
   }
   load().catch(() => {
     if (disposed) return;
@@ -459,6 +445,7 @@ export function mountSpace(stage, stars, push) {
       telescope.dispose();
       document.body.classList.remove("looking", "stop");
       delete stage.dataset.ready;
+      delete stage.dataset.flying;
       $(".tools").hidden = true;
     },
   };

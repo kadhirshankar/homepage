@@ -38,7 +38,7 @@ test("three distinct stars lead to readable articles in the archive", () => {
 });
 test("both texture sets and fallback posters are present", () => {
   for (const folder of ["", "mobile/"]) {
-    for (const file of ["horizon", "moon", "rust", "nebula", "gas"]) {
+    for (const file of ["horizon", "moon", "rust", "nebula", "gas", "flare"]) {
       const bytes = readFileSync("public/space/" + folder + file + ".webp");
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
       assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
@@ -82,4 +82,28 @@ test("rings and stars can be selected without clicking their centers", () => {
   assert.equal(pickObject(objects, 300, 150), 1);
   assert.equal(pickObject(objects, 418, 100), 3);
   assert.equal(pickObject(objects, 10, 10), -1);
+});
+
+test("the sky stays uncluttered and controls have visible icons", () => {
+  const icons = readFileSync("public/icons.svg", "utf8");
+  for (const path of [
+    "index",
+    "stars",
+    "work",
+    "about",
+    "thoughts",
+    "thoughts/value",
+  ]) {
+    const html = page(path);
+    assert.doesNotMatch(
+      html,
+      /guided tour|navigation-hint|Explore the stars|Pick a star/i,
+    );
+    for (const [, name] of html.matchAll(/href="\/icons\.svg#([^"]+)"/g)) {
+      assert.ok(
+        icons.includes('id="' + name + '"'),
+        name + " is missing from the sprite",
+      );
+    }
+  }
 });

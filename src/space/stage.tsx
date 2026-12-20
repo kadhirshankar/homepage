@@ -77,7 +77,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
             </Link>
           ))}
           {links.map((link) => (
-            <a className="glass external" key={link.href} href={link.href}>
+            <a className="external" key={link.href} href={link.href}>
               {link.label}
               <Icon name="ArrowUpRight" />
             </a>

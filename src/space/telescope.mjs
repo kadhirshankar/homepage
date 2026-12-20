@@ -50,30 +50,11 @@ export function Telescope(options) {
     start = null,
     rotating = false;
   let clock = 0,
-    demo = false,
-    step = 0,
-    timer = 0,
     pending = 0;
-  const autoplay = [9, 10, 8, 11, 7];
   const dims = () => [canvas.clientWidth, canvas.clientHeight];
   const paint = () => options.paint();
   const hover = (id) => options.hover(id);
 
-  function hint() {
-    let text = "Select a planet or zoom in";
-    if (index === 1 || index === 2) text = "Zoom in to inspect the details";
-    if (index === 3) text = "Drag to rotate the planet";
-    if (index === 4)
-      text = options.read
-        ? "Select a star to read a question"
-        : "Select a star to zoom in";
-    if (cam.scale > 1.001)
-      text = "Drag to pan · Select the zoom level to reset";
-    if (demo) text = "Tour · " + (step + 1) + " / " + autoplay.length;
-    if ($("navigation-hint").textContent !== text)
-      $("navigation-hint").textContent = text;
-    canvas.dataset.action = cam.scale > 1.001 || index === 3 ? "pan" : "";
-  }
   function zoomUI() {
     lens.textContent = Number(cam.scale.toFixed(1)) + "×";
     lens.title = "Reset camera (R)";
@@ -83,7 +64,7 @@ export function Telescope(options) {
     );
     $("minus").disabled = cam.scale <= 1.001;
     $("plus").disabled = cam.scale >= 2.999;
-    hint();
+    canvas.dataset.action = cam.scale > 1.001 || index === 3 ? "pan" : "";
   }
   function zoom(k, x, y) {
     const [w, h] = dims();
@@ -114,70 +95,21 @@ export function Telescope(options) {
     options.choose(7 + index, instant);
     paint();
   }
-  function endTour() {
-    clearTimeout(timer);
-    if (!demo) return;
-    demo = false;
-    $("tour").innerHTML = glyph("Play") + " <span>Tour</span>";
-    $("tour").title = "Start guided tour";
-    $("tour").setAttribute("aria-label", "Start guided tour");
-    $("tour").classList.remove("active");
-    hint();
-  }
-  function advance() {
-    if (!demo || !visible || document.hidden) return;
-    if (step === autoplay.length) {
-      endTour();
-      return;
-    }
-    choose(autoplay[step] - 7);
-    timer = setTimeout(
-      () => {
-        step++;
-        advance();
-      },
-      step === autoplay.length - 1 ? 2350 : 5050,
-    );
-  }
-  $("tour").onclick = () => {
-    if (demo) {
-      endTour();
-      return;
-    }
-    if (options.paused()) return;
-    demo = true;
-    step = 0;
-    $("tour").classList.add("active");
-    $("tour").innerHTML = glyph("Pause") + " <span>Stop</span>";
-    $("tour").title = "Stop tour";
-    $("tour").setAttribute("aria-label", "Stop tour");
-    advance();
-  };
   function sync() {
     const paused = options.paused();
-    if (paused) endTour();
     const label = paused ? "Play motion" : "Pause motion";
     $("scope-play").title = label;
     $("scope-play").setAttribute("aria-label", label);
     $("scope-play").innerHTML = paused ? glyph("Play") : glyph("Pause");
-    $("tour").disabled = paused;
-    if (!demo)
-      $("tour").title = paused
-        ? "Play motion to start a tour"
-        : "Start guided tour";
-  }
-  function manual(n) {
-    endTour();
-    choose(n);
   }
   function exit() {
     if (options.exit) options.exit();
-    else if (index || cam.scale > 1.001) manual(0);
+    else if (index || cam.scale > 1.001) choose(0);
     else setQuiet(!quiet);
   }
-  buttons.forEach((b, i) => (b.onclick = () => manual(i)));
-  $("prior").onclick = () => manual(index - 1);
-  $("next").onclick = () => manual(index + 1);
+  buttons.forEach((b, i) => (b.onclick = () => choose(i)));
+  $("prior").onclick = () => choose(index - 1);
+  $("next").onclick = () => choose(index + 1);
   let ownedFullscreen = false;
   const root = document.documentElement;
   $("full").hidden = !(document.fullscreenEnabled && root.requestFullscreen);
@@ -209,15 +141,12 @@ export function Telescope(options) {
   $("quiet").onclick = () => setQuiet(true);
   $("reveal").onclick = () => setQuiet(false);
   $("minus").onclick = () => {
-    endTour();
     zoom(cam.scale - 0.5);
   };
   $("plus").onclick = () => {
-    endTour();
     zoom(cam.scale + 0.5);
   };
   lens.onclick = () => {
-    endTour();
     reset();
     paint();
   };
@@ -237,7 +166,7 @@ export function Telescope(options) {
     }
     const i = find(x, y);
     if (index === 0 && i >= 0) {
-      manual(i >= 3 ? 4 : i + 1);
+      choose(i >= 3 ? 4 : i + 1);
       return;
     }
     if (index === 4 && i >= 3 && options.read) {
@@ -263,7 +192,6 @@ export function Telescope(options) {
   }
   on(canvas, "pointerdown", (e) => {
     if (!visible || e.button !== 0) return;
-    endTour();
     hover(-1);
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -337,7 +265,7 @@ export function Telescope(options) {
         Math.abs(dx) > Math.abs(dy) * 1.8 &&
         performance.now() - clock < 920
       )
-        manual(index + (dx < 0 ? 1 : -1));
+        choose(index + (dx < 0 ? 1 : -1));
     }
     start = null;
     rotating = false;
@@ -353,7 +281,6 @@ export function Telescope(options) {
     (e) => {
       if (!visible || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
-      endTour();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
       zoom(
         cam.scale * Math.exp(-Math.max(-180, Math.min(delta, 180)) * 0.0028),
@@ -371,7 +298,6 @@ export function Telescope(options) {
     if (key === "escape") {
       if (document.fullscreenElement) return;
       if (quiet) setQuiet(false);
-      else if (demo) endTour();
       else exit();
     } else if (key === "h") setQuiet(!quiet);
     else if (key === "f" && !$("full").hidden && $("full").offsetWidth)
@@ -380,10 +306,9 @@ export function Telescope(options) {
     else if (key === "+" || key === "=") $("plus").click();
     else if (key === "-") $("minus").click();
     else if (key === " " && !e.target.closest("a,button")) options.toggle();
-    else if (key === "home") manual(0);
-    else if (/^[0-4]$/.test(key)) manual(Number(key));
+    else if (key === "home") choose(0);
+    else if (/^[0-4]$/.test(key)) choose(Number(key));
     else if (key.startsWith("arrow")) {
-      endTour();
       const dx = key === "arrowleft" ? -1 : key === "arrowright" ? 1 : 0;
       const dy = key === "arrowup" ? -1 : key === "arrowdown" ? 1 : 0;
       if (e.shiftKey && cam.scale > 1.001) {
@@ -394,13 +319,10 @@ export function Telescope(options) {
       } else if (e.shiftKey && index === 3) {
         cam.turn += dx * 0.15;
         paint();
-      } else if (dx) manual(index + dx);
+      } else if (dx) choose(index + dx);
       else zoom(cam.scale - 0.5 * dy);
     } else return;
     e.preventDefault();
-  });
-  on(document, "visibilitychange", () => {
-    if (document.hidden) endTour();
   });
   on(window, "resize", () => {
     cancelAnimationFrame(pending);
@@ -420,7 +342,6 @@ export function Telescope(options) {
       if (!silent) $("subject").focus({ preventScroll: true });
     },
     close() {
-      endTour();
       visible = false;
       panel.hidden = true;
       pointers.clear();

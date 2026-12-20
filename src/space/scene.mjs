@@ -1,3 +1,4 @@
+import { cameraPath, SUN_ANGLE } from "./flight.mjs";
 export function Cosmos(surface, makeLayer, imgs) {
   const ctx = surface.getContext("2d", { alpha: true }),
     sky = makeLayer(),
@@ -10,23 +11,19 @@ export function Cosmos(surface, makeLayer, imgs) {
     uy = 0,
     seed = 521176,
     stars = [],
-    state,
-    from,
-    target,
-    elapsed = 1.45,
+    lastView,
+    trace = 0,
     seconds = 0,
     rotation = 0,
     skyWidth = 0,
-    skyHeight = 0,
-    focus = -1;
+    skyHeight = 0;
+  const route = cameraPath();
   const pi = Math.PI,
     sin = Math.sin,
     cos = Math.cos,
     random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
     mix = (a, b, u) => a + (b - a) * u;
-  const lerpView = (a, b, v) =>
-    a.map((s, i) => s.map((n, j) => mix(n, b[i][j], v)));
   function halo(c, x, y, r, color, opacity = 1, ratio = 1) {
     c.save();
     c.translate(x, y);
@@ -93,24 +90,24 @@ export function Cosmos(surface, makeLayer, imgs) {
     sky.height = skyHeight * ratio;
     const c = sky.getContext("2d");
     c.scale(ratio, ratio);
-    c.globalAlpha = 0.98;
+    c.globalAlpha = hand ? 0.34 : 0.295;
     if (imgs.nebula) c.drawImage(imgs.nebula, 0, 0, skyWidth, skyHeight);
     c.globalAlpha = 1;
     seed = 82402;
-    let count = Math.min(79000, Math.round(skyWidth * skyHeight * 0.034));
+    let count = Math.min(79000, Math.round(skyWidth * skyHeight * 0.016));
     for (let i = 0; i < count; i++) {
       const a = random(),
         b = random(),
         x = a * skyWidth,
         y = b * skyHeight,
         d = Math.exp(-Math.abs(b - 0.54 + 0.59 * (a - 0.61)) * 12);
-      if (random() > 0.26 + 0.72 * d) continue;
+      if (random() > 0.22 + 0.65 * d) continue;
       const m = random() ** 8,
-        rad = (0.17 + 0.78 * m) * (hand ? 0.82 : 1),
+        rad = (0.19 + 0.61 * m) * (hand ? 0.93 : 1),
         clr =
           random() < 0.13 ? "#ffdac1" : random() < 0.4 ? "#a5bcff" : "#e6f6ff";
       c.globalAlpha =
-        (0.12 + random() * 0.62) * (0.6 + m * 0.44) * (0.7 + 0.3 * a);
+        (0.103 + random() * 0.57) * (0.6 + m * 0.44) * (0.7 + 0.3 * a);
       dot(c, x, y, rad, clr);
       if (m > 0.84) {
         halo(c, x, y, 3.8, clr, 0.28);
@@ -142,17 +139,17 @@ export function Cosmos(surface, makeLayer, imgs) {
             0.032 * sin(x * 12) +
             0.017 * cos(x * 22),
         );
-      if (random() > 0.86 * Math.exp(-g * 12) * x) continue;
-      c.globalAlpha = random() * 0.37;
+      if (random() > 0.73 * Math.exp(-g * 16) * x) continue;
+      c.globalAlpha = random() * 0.27;
       dot(c, x * skyWidth, y * skyHeight, random() * 0.47 + 0.12, "#ffe8cd");
     }
     c.globalAlpha = 1;
     stars = [];
-    for (let i = 0; i < (hand ? 44 : 102); i++) {
+    for (let i = 0; i < (hand ? 36 : 91); i++) {
       stars.push([
         random() * w,
         random() * h,
-        0.32 + random() ** 2 * 0.98,
+        0.33 + random() ** 2 * 0.76,
         random() * 6.28,
         0.4 + random() * 1.1,
         random() > 0.82 ? "#ffd3a3" : "#afcfff",
@@ -162,6 +159,12 @@ export function Cosmos(surface, makeLayer, imgs) {
   // The rust world is a real sphere. Cache the ray/sphere intersections, UVs and
   // lighting. Only the longitude offset changes when the surface turns.
   const globes = new Map();
+  const detail = imgs.rust.width > 2000 ? 1000 : 672;
+  let approachingRust = false;
+  function go(view, instant) {
+    approachingRust = view === 2 || view === 10;
+    route.go(view, instant);
+  }
   function globe(res) {
     if (globes.has(res)) return globes.get(res);
     const globe = makeLayer(),
@@ -183,40 +186,46 @@ export function Cosmos(surface, makeLayer, imgs) {
       glow = new Uint8Array(res * res);
     const lim = [],
       tilt = 0.18;
-    for (let y = 0; y < res; y++) {
-      const v = ((y + 0.5) * 2) / res - 1,
-        half = Math.sqrt(1 - v * v),
-        lo = Math.max(0, Math.floor(((1 - half) * res) / 2));
-      lim.push([y * res + lo, y * res + res - lo]);
-      for (let x = lo; x < res - lo; x++) {
-        const u = ((x + 0.5) * 2) / res - 1,
-          z = Math.sqrt(Math.max(0, 1 - u * u - v * v)),
-          i = y * res + x;
-        const lon = Math.atan2(u * cos(tilt) + v * sin(tilt), z);
-        const lat = Math.asin(
-          Math.max(-1, Math.min(1, v * cos(tilt) - u * sin(tilt))),
-        );
-        const U = Math.floor((0.5 + lon / (2 * pi)) * W),
-          V = Math.min(H - 1, Math.floor((0.5 + lat / pi) * H));
-        const light = -0.894 * u - 0.417 * v - 0.117 * z,
-          haze = Math.max(0, 0.45 + light) * (1 - z) ** 2.42;
-        offset[i] = (V * W + U) * 4;
-        shade[i] = Math.round(
-          (0.042 + 1.036 * Math.max(0, light + 0.024) ** 0.69 + 0.13 * haze) *
-            256,
-        );
-        glow[i] = Math.round(108 * haze);
-        out[i * 4 + 3] = Math.min(
-          255,
-          Math.max(
-            0,
-            Math.round((0.5 + ((1 - Math.hypot(u, v)) * res) / 2) * 255),
-          ),
-        );
+    // Divide the costly latitude and lighting calculations over the approach.
+    function prepare(rows) {
+      const end = Math.min(res, lim.length + rows);
+      for (let y = lim.length; y < end; y++) {
+        const v = ((y + 0.5) * 2) / res - 1,
+          half = Math.sqrt(1 - v * v),
+          lo = Math.max(0, Math.floor(((1 - half) * res) / 2));
+        lim.push([y * res + lo, y * res + res - lo]);
+        for (let x = lo; x < res - lo; x++) {
+          const u = ((x + 0.5) * 2) / res - 1,
+            z = Math.sqrt(Math.max(0, 1 - u * u - v * v)),
+            i = y * res + x;
+          const lon = Math.atan2(u * cos(tilt) + v * sin(tilt), z);
+          const lat = Math.asin(
+            Math.max(-1, Math.min(1, v * cos(tilt) - u * sin(tilt))),
+          );
+          const U = Math.floor((0.5 + lon / (2 * pi)) * W),
+            V = Math.min(H - 1, Math.floor((0.5 + lat / pi) * H));
+          const light = -0.894 * u - 0.417 * v - 0.117 * z,
+            haze = Math.max(0, 0.45 + light) * (1 - z) ** 2.42;
+          offset[i] = (V * W + U) * 4;
+          shade[i] = Math.round(
+            (0.042 + 1.036 * Math.max(0, light + 0.024) ** 0.69 + 0.13 * haze) *
+              256,
+          );
+          glow[i] = Math.round(108 * haze);
+          out[i * 4 + 3] = Math.min(
+            255,
+            Math.max(
+              0,
+              Math.round((0.5 + ((1 - Math.hypot(u, v)) * res) / 2) * 255),
+            ),
+          );
+        }
       }
+      return lim.length === res;
     }
     let last = -1;
     function spin(angle) {
+      prepare(res);
       const col = ((Math.round((angle * W) / (2 * pi)) % W) + W) % W;
       if (last === col) return globe;
       last = col;
@@ -237,232 +246,184 @@ export function Cosmos(surface, makeLayer, imgs) {
       gc.putImageData(buf, 0, 0);
       return globe;
     }
+    spin.prepare = prepare;
     globes.set(res, spin);
     return spin;
   }
-  function frame(which) {
-    const r = hand
-      ? Math.min(w * 0.187, h * 0.104)
-      : Math.min(w * 0.122, h * 0.192);
-    let er = hand ? w * 1.19 : Math.min(w * 0.87, h * 1.62),
-      e = [
-        -er * (hand ? (w < 380 ? 0.118 : 0.072) : 0.046),
-        h * (hand ? 0.868 : 0.785) + er,
-        er,
-        0,
-        1,
-      ];
-    let a = hand
-        ? [w * 0.633, h * (h <= 730 ? 0.513 : 0.494), r, -0.36, 1]
-        : [w * 0.724, h * 0.425, r, -0.355, 1],
-      m = hand
-        ? [w * 0.223, h * 0.685, r * 0.37, 0, 1]
-        : [
-            w * 0.846,
-            h * (h < 435 ? 0.696 : h < 570 ? 0.734 : 0.763),
-            r * 0.377,
-            0,
-            1,
-          ];
-    let pts = hand
-      ? [
-          [0.87, 0.273],
-          [0.115, 0.491],
-          [0.78, 0.729],
-        ]
-      : [
-          [0.47, 0.258],
-          [0.57, 0.702],
-          [0.905, h < 435 ? 0.545 : 0.59],
-        ];
-    let base = [
-      e,
-      a,
-      m,
-      ...pts.map(([x, y]) => [w * x, h * y, 1, 0, 1]),
-      [0, 0, 1, 0, 1],
-    ];
-    if (which >= 7) {
-      if (which === 7) {
-        // Frame the sunrise above the instrument tray, even when it wraps.
-        if (hand) {
-          const small = h < 720;
-          base[0][1] = h * (small ? 0.6 : 0.682) + er;
-          base[1][0] = w * 0.558;
-          base[1][1] = h * (small ? 0.31 : 0.345);
-          base[2][0] = w * 0.23;
-          base[2][1] = h * (small ? 0.514 : 0.568);
-          base[3][0] = w * 0.79;
-          base[3][1] = h * 0.2;
-          base[4][0] = w * 0.108;
-          base[4][1] = h * 0.361;
-          base[5][0] = w * 0.774;
-          base[5][1] = h * 0.563;
-        } else {
-          base[0][0] = -er * 0.19;
-          base[0][1] = h * 0.697 + er;
-          base[1][0] = w * 0.639;
-          base[1][2] = r * 1.18;
-          base[2][1] = h * 0.704;
-          base[3][0] = w * 0.304;
-          base[3][1] = h * 0.293;
-          base[4][0] = w * 0.47;
-          base[4][1] = h * 0.742;
-          base[5][0] = w * 0.915;
-          base[5][1] = h * 0.498;
-        }
-        return base;
-      }
-      for (let i = 0; i < 6; i++) base[i][4] = 0;
-      base[0][1] += h * 0.52;
-      base[6][2] = 1.14;
-      if (which === 8) {
-        let reach = Math.max(w * 1.07, h * 1.36);
-        base[0] = [
-          w * 0.59 - reach * sin(0.394),
-          h * 0.46 + reach * cos(0.394),
-          reach,
-          0,
-          1,
-        ];
-      } else if (which === 9) {
-        base[1] = [
-          w * 0.5,
-          h * 0.475,
-          Math.min(w * (hand ? 0.292 : 0.218), h * (h < 510 ? 0.287 : 0.337)),
-          -0.397,
-          1,
-        ];
-        base[2][0] += w * 0.32;
-      } else if (which === 10) {
-        base[2] = [w * 0.5, h * 0.468, Math.min(w * 0.344, h * 0.342), 0, 1];
-        base[1][0] -= w * 0.59;
-        base[1][1] -= 0.26 * h;
-      } else {
-        let points = hand
-          ? [
-              [0.24, 0.247],
-              [0.75, 0.424],
-              [0.285, 0.635],
-            ]
-          : [
-              [0.322, 0.29],
-              [0.7, 0.43],
-              [0.44, 0.707],
-            ];
-        for (let i = 0; i < 3; i++)
-          base[3 + i] = [w * points[i][0], h * points[i][1], 1.62, 0, 1];
-      }
-      return base;
-    }
-    if (which === -1) return base;
-    if (which >= 3) {
-      let selected = which - 4;
-      base[0][1] += h * 0.135;
-      base[1] = [w * 1.08, h * 0.14, r * 0.82, -0.47, 0.36];
-      base[2] = [w * 0.78, h * 1.13, r * 0.62, 0, 0.65];
-      let points = hand
-        ? [
-            [0.28, 0.394],
-            [0.66, 0.556],
-            [0.26, 0.746],
-          ]
-        : [
-            [0.47, 0.284],
-            [0.78, 0.457],
-            [0.56, 0.744],
-          ];
-      if (selected >= 0)
-        points = hand
-          ? [
-              [0.18, 0.184],
-              [0.5, 0.214],
-              [0.815, 0.142],
-            ]
-          : [
-              [0.63, 0.282],
-              [0.83, 0.56],
-              [0.63, 0.77],
-            ];
-      for (let i = 0; i < 3; i++)
-        base[3 + i] = [
-          w * points[i][0],
-          h * points[i][1],
-          selected === i ? 2.6 : 1.35,
-          0,
-          1,
-        ];
-      base[6] = [0, 0, 1.155, 0, 1];
-      return base;
-    }
-    base[6] = [0, 0, 1.21, 0, 1];
-    base[0][1] += h * 0.34;
-    base[1][0] += w * 0.35;
-    base[1][1] -= h * 0.32;
-    base[2][1] += h * 0.47;
-    if (which === 0)
-      base[0] = hand
-        ? [-w * 0.07, h * 0.179 + w * 1.43, w * 1.43, 0, 1]
-        : [w * 0.265, h * 0.395 + w * 1.25, w * 1.25, 0, 1];
-    if (which === 1)
-      base[1] = hand
-        ? [w * 0.63, h * 0.19, w * 0.285, -0.4, 1]
-        : [w * 0.82, h * 0.526, Math.min(w * 0.268, h * 0.409), -0.455, 1];
-    if (which === 2) base[1][4] = 0;
-    if (which === 2)
-      base[2] = hand
-        ? [w * 0.59, h * 0.216, w * 0.29, 0, 1]
-        : [w * 0.822, h * 0.55, Math.min(w * 0.278, h * 0.435), 0, 1];
-    if (which === 1) base[2][4] = 0;
-    if (which === 0) {
-      base[1][4] = 0;
-      base[2][4] = 0;
-    }
-    for (let i = 0; i < 3; i++) base[3 + i][4] = 0;
-    return base;
+  // Several distances share one vanishing point. Distant dust hardly
+  // moves while foreground pinpoints sweep past during the approach.
+  let drift = [];
+  function populateDepth() {
+    const count = Math.min(1550, Math.round((w * h) / 970) + 260);
+    drift = Array.from({ length: count }, () => [
+      random(),
+      random(),
+      0.24 + random() ** 2 * 1.84,
+      random() ** 1.3,
+      0.4 + random() * 0.65,
+    ]);
   }
-  function size(width, height, dpr, small) {
-    w = width;
-    h = height;
+  function depthStars(c, pose, previous, dt) {
+    const [x, y, , z] = pose;
+    const [x0, y0, , z0] = previous;
+    const shutter = dt > 0 ? Math.min(1.5, 0.03 / dt) : 0;
+    const travel = Math.min(
+      1,
+      Math.hypot(x - x0, y - y0, z - z0) * shutter * 31,
+    );
+    c.save();
+    c.lineCap = "round";
+    c.fillStyle = "#eaf2ff";
+    for (const [u, v, range, brightness, width] of drift) {
+      const extent = Math.expm1(z * range);
+      const factor = z > 0 ? extent / z : range;
+      const px = (u + (u - 0.5) * extent + x * factor) * w;
+      const py = (v + (v - 0.5) * extent + y * factor) * h;
+      if (px < -80 || py < -80 || px > w + 80 || py > h + 80) continue;
+      const light = 0.05 + brightness * 0.32 + travel * 0.48;
+      if (travel > 0.015) {
+        const oldExtent = Math.expm1(z0 * range);
+        const oldFactor = z0 > 0 ? oldExtent / z0 : range;
+        const dx =
+          (px - (u + (u - 0.5) * oldExtent + x0 * oldFactor) * w) * shutter;
+        const dy =
+          (py - (v + (v - 0.5) * oldExtent + y0 * oldFactor) * h) * shutter;
+        const len = Math.hypot(dx, dy);
+        if (len > 0.78) {
+          const fade = light * travel * width * 0.78;
+          c.lineWidth = width;
+          c.strokeStyle = brightness > 0.88 ? "#ffddbe" : "#c8dcff";
+          for (let part = 0; part < 3; part++) {
+            c.globalAlpha = fade * (1 - part * 0.31);
+            c.beginPath();
+            c.moveTo(px - (dx * part) / 3, py - (dy * part) / 3);
+            c.lineTo(px - (dx * (part + 1)) / 3, py - (dy * (part + 1)) / 3);
+            c.stroke();
+          }
+        }
+      }
+      c.globalAlpha = light;
+      const side = width * (0.95 + 0.98 * travel + 0.45 * z);
+      c.fillRect(px - side / 2, py - side / 2, side, side);
+    }
+    c.restore();
+  }
+
+  // Grade the radiance map once for each featured star. A single texture
+  // contains the granulation and the transparent loops above the surface.
+  const discs = new Map();
+  function stellarSurface(i) {
+    if (i === 4) return imgs.flare;
+    if (discs.has(i)) return discs.get(i);
+    const layer = makeLayer(),
+      n = Math.min(imgs.flare.width, 1320);
+    layer.width = layer.height = n;
+    const c = layer.getContext("2d", { willReadFrequently: true });
+    c.drawImage(imgs.flare, 0, 0, n, n);
+    const data = c.getImageData(0, 0, n, n),
+      p = data.data;
+    for (let j = 0; j < p.length; j += 4) {
+      if (!p[j + 3]) continue;
+      const r = p[j],
+        g = p[j + 1],
+        b = p[j + 2];
+      if (i === 3) {
+        p[j] = 0.62 * b + 0.45 * g;
+        p[j + 1] = 0.65 * g + 0.31 * r + 0.09 * b;
+        p[j + 2] = r * 1.1;
+      } else {
+        p[j] = r * 1.13;
+        p[j + 1] = 0.56 * g + 0.29 * b;
+        p[j + 2] = 0.38 * b + 0.2 * g;
+      }
+    }
+    c.putImageData(data, 0, 0);
+    discs.set(i, layer);
+    return layer;
+  }
+  function star(c, body, i, t, hovered) {
+    const [x, y, r, , opacity] = body;
+    if (opacity <= 0.005) return;
+    const tint = ["#8ec4ff", "#ffc48a", "#ff9876"][i - 3];
+    const blend = Math.min(1, Math.max(0, (r - 2) / 13));
+    c.save();
+    c.globalAlpha = opacity;
+    if (blend > 0 && imgs.flare) {
+      c.save();
+      c.translate(x, y);
+      c.globalAlpha *= blend;
+      halo(c, 0, 0, r * 2.63, tint, 0.27);
+      halo(c, 0, 0, r * 1.84, tint, 0.39);
+      c.rotate((i - 4) * 1.174 + t * 0.0021);
+      c.drawImage(stellarSurface(i), -1.5 * r, -1.5 * r, 3 * r, 3 * r);
+      c.globalCompositeOperation = "lighter";
+      const intensity = 0.11 + 0.025 * sin(t * 1.18 + i);
+      halo(c, 0, 0, r * 1.9, tint, intensity);
+      for (let j = 0; j < 5; j++) {
+        const a = j * 2.4 + i * 2.2;
+        halo(
+          c,
+          r * cos(a),
+          r * sin(a),
+          r * 0.382,
+          tint,
+          0.16 + 0.057 * sin(t * 0.861 + j),
+        );
+      }
+      c.restore();
+    }
+    if (blend < 1) {
+      const s =
+        Math.min(3.4, r) *
+        (hand ? 1.14 : 1.38) *
+        (hovered ? 1.64 : 1) *
+        (0.994 + 0.064 * sin(t * 1.6 + i * 2));
+      sparkle(c, x, y, s, 1 - blend, tint);
+      halo(c, x, y, s * 24, tint, 0.115 * (1 - blend));
+    }
+    c.restore();
+  }
+  function size(width, height, dpr, small, preserve = false) {
+    w = Math.max(1, width);
+    h = Math.max(1, height);
     hand = small;
     ratio = Math.min(dpr, 2, Math.sqrt(3850000 / (w * h)));
     surface.width = Math.round(w * ratio);
     surface.height = Math.round(h * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     space();
+    populateDepth();
     makeSun();
-    elapsed = 2;
-    target = from = state = frame(focus);
+    route.size(w, h, hand, preserve);
+    lastView = undefined;
   }
-  function go(index, instant = false) {
-    focus = index;
-    from = state;
-    target = frame(index);
-    elapsed = instant ? 2 : 0;
-    if (instant) state = target;
-  }
-  function draw(dt, moveX = 0, moveY = 0, active = -1, animate = true, camera) {
+  function draw(
+    dt,
+    moveX = 0,
+    moveY = 0,
+    active = -1,
+    animate = true,
+    camera,
+    preview = false,
+  ) {
     const c = ctx;
     const transitionTime = Math.min(0.22, dt);
     dt = Math.min(0.085, dt);
     if (!animate) {
-      elapsed = 2;
       moveX = 0;
       moveY = 0;
       ux = 0;
       uy = 0;
     } else {
       seconds += dt;
-      elapsed += transitionTime;
     }
     const t = seconds;
     ux += (moveX - ux) * (1 - Math.exp(-dt * 4.5));
     uy += (moveY - uy) * (1 - Math.exp(-dt * 4.5));
-    const travel = Math.min(1, elapsed / 1.18),
-      p = travel * travel * travel * (10 + travel * (-15 + 6 * travel));
-    state = travel >= 1 ? target : lerpView(from, target, p);
-    const zoom = state[6][2],
-      sw = skyWidth * zoom,
+    const state = route.step(transitionTime, animate);
+    const view = state[6];
+    const [panX, panY, zoom] = view;
+    const sw = skyWidth * zoom,
       sh = skyHeight * zoom;
     c.clearRect(0, 0, w, h);
     c.save();
@@ -475,17 +436,23 @@ export function Cosmos(surface, makeLayer, imgs) {
     } else rotation = 0;
     c.drawImage(
       sky,
-      (w - sw) / 2 - ux * 6 + sin(t * 0.029) * 4,
-      (h - sh) / 2 - uy * 6 + cos(t * 0.033) * 3,
+      (w - sw) / 2 + w * panX * 0.124 - ux * 4 + sin(t * 0.029) * 4,
+      (h - sh) / 2 + h * panY * 0.124 - uy * 4 + cos(t * 0.033) * 3,
       sw,
       sh,
     );
+    depthStars(c, view, lastView ?? view, animate ? transitionTime : 0);
+    lastView = view;
     for (const [x, y, r, f, s, col] of stars) {
       let xx =
-          (x - w / 2) * zoom + w / 2 - ux * r * 13 + sin(t * 0.07 + f) * r * 2,
-        yy = (y - h / 2) * zoom + h / 2 - uy * r * 13;
-      const alpha = 0.52 + 0.36 * sin(t * s + f);
-      if (r > 1.05) sparkle(c, xx, yy, r * 0.94, alpha, col);
+          (x - w / 2) * zoom +
+          w / 2 +
+          panX * w * 0.167 -
+          ux * r * 8 +
+          sin(t * 0.07 + f) * r * 2,
+        yy = (y - h / 2) * zoom + h / 2 + panY * h * 0.167 - uy * r * 8;
+      const alpha = 0.49 + 0.25 * sin(t * s + f);
+      if (r > 0.992) sparkle(c, xx, yy, r * 0.81, alpha, col);
       else {
         c.globalAlpha = alpha;
         dot(c, xx, yy, r, col);
@@ -493,13 +460,13 @@ export function Cosmos(surface, makeLayer, imgs) {
       }
     }
     const meteor = (t + 4.2) % 15;
-    if (meteor < 1.55 && animate) {
+    if (meteor < 1.55 && animate && !route.moving) {
       let xx = w * (0.68 - 0.4 * meteor),
         yy = h * (0.07 + 0.28 * meteor);
       let g = c.createLinearGradient(xx, yy, xx + w * 0.1, yy - h * 0.07);
       g.addColorStop(0, "#f7faff");
       g.addColorStop(1, "#a9cbff00");
-      c.globalAlpha = 0.86 * sin((meteor * pi) / 1.55) ** 2;
+      c.globalAlpha = 0.65 * sin((meteor * pi) / 1.55) ** 2;
       c.strokeStyle = g;
       c.lineWidth = 1.25;
       c.beginPath();
@@ -510,7 +477,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.globalAlpha = 1;
     }
     let positions = state.map(([x, y, r, k, op], i) => {
-      const d = [18, 13, 9, 7, 9, 8, 0][i];
+      const d = [11, 14, 8, 5, 6, 5, 0][i];
       return [
         x - ux * d + sin(t * 0.112 + i) * d * 0.155,
         y - uy * d + sin(t * 0.2 + i * 2) * d * 0.26,
@@ -519,21 +486,55 @@ export function Cosmos(surface, makeLayer, imgs) {
         op,
       ];
     });
+    const goal = preview ? 1 : 0;
+    trace += (goal - trace) * (animate ? 1 - Math.exp(-dt * 10) : 1);
+    const fade = Math.max(view[4], trace);
+    if (fade > 0.005) {
+      c.save();
+      c.globalAlpha = 0.51 * fade;
+      c.strokeStyle = "#bfdbff";
+      c.lineWidth = 0.92;
+      for (let i = 3; i <= 4; i++) {
+        let [x, y] = positions[i],
+          [ex, ey] = positions[i + 1];
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(ex, ey);
+        c.stroke();
+        for (let j = 1; j < 5; j++)
+          dot(
+            c,
+            mix(x, ex, j * 0.2),
+            mix(y, ey, j * 0.2),
+            j === 2 ? 2 : 1.1,
+            "#d1e6ff",
+          );
+      }
+      c.restore();
+    }
     const [e, a, m] = positions;
-    if (m[4] > 0.001 && m[1] - m[2] * 1.3 < h) {
+    let ready = true;
+    if (route.moving && approachingRust)
+      ready = globe(detail).prepare(Math.ceil(detail / 26));
+    if (
+      m[4] > 0.001 &&
+      (camera ||
+        (m[1] - m[2] * 1.3 < h &&
+          m[1] + m[2] * 1.3 > 0 &&
+          m[0] - m[2] * 1.3 < w &&
+          m[0] + m[2] * 1.3 > 0))
+    ) {
       c.save();
       c.globalAlpha = m[4];
       c.translate(m[0], m[1]);
       const r = m[2];
       if (active === 2) halo(c, 0, 0, r * 1.8, "#ec8650", 0.28);
       halo(c, -r * 0.78, -r * 0.36, r * 0.61, "#ff995b", 0.11);
-      const total = r * ratio * 2;
+      const total = r * ratio * 2 * (camera?.scale ?? 1);
       const level =
-        total < 269 || (target[2][4] === 0 && from[2][2] < 160)
+        total < 269 || !ready || (!approachingRust && !globes.has(detail))
           ? 216
-          : imgs.rust.width > 2000
-            ? 1000
-            : 672;
+          : detail;
       let time = Math.floor(t * 16) / 16;
       const land = globe(level)(-0.014 * time - 0.115 + rotation);
       c.drawImage(land, -r, -r, r * 2, r * 2);
@@ -599,10 +600,18 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.globalAlpha = e[4];
       let r = e[2];
       c.translate(e[0], e[1]);
-      c.drawImage(imgs.horizon, -r * 1.08, -r * 1.2, r * 2.16, r * 1.21);
-      let sx = r * sin(0.394),
-        sy = -r * cos(0.394),
-        b = Math.min(1.22, Math.max(0.33, r / 1340));
+      halo(
+        c,
+        0.38 * r,
+        -r * 0.87,
+        r * 1.13,
+        "#58adff",
+        active === 0 ? 0.28 : 0.134,
+      );
+      c.drawImage(imgs.horizon, -r * 1.17, -r * 1.17, 2.34 * r, 2.34 * r);
+      let sx = r * sin(SUN_ANGLE),
+        sy = -r * cos(SUN_ANGLE),
+        b = Math.min(1.47, Math.pow(r / 1240, 0.534));
 
       if (active === 0) halo(c, sx, sy, 440 * b, "#f19a74", 0.3);
       c.globalCompositeOperation = "lighter";
@@ -610,42 +619,17 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.drawImage(lens, sx - 550 * b, sy - 350 * b, 1100 * b, 700 * b);
       c.restore();
     }
-    const fade = Math.max(0, Math.min(1, (zoom - 1) * 6.45));
-    if (((focus >= 3 && focus <= 6) || focus === 11) && fade > 0) {
-      c.save();
-      c.globalAlpha = 0.64 * fade;
-      c.strokeStyle = "#bfdbff";
-      c.lineWidth = 0.92;
-      for (let i = 3; i <= 4; i++) {
-        let [x, y] = positions[i],
-          [ex, ey] = positions[i + 1];
-        c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(ex, ey);
-        c.stroke();
-        for (let j = 1; j < 5; j++)
-          dot(
-            c,
-            mix(x, ex, j * 0.2),
-            mix(y, ey, j * 0.2),
-            j === 2 ? 2 : 1.1,
-            "#d1e6ff",
-          );
-      }
-      c.restore();
-    }
-    for (let i = 3; i <= 5; i++) {
-      let [x, y, r, , alpha] = positions[i];
-      if (alpha < 0.01) continue;
-      let s =
-        r *
-        (hand ? 1.9 : 2.32) *
-        (active === i ? 1.42 : 1) *
-        (0.97 + 0.09 * sin(t * 1.6 + i * 2));
-      sparkle(c, x, y, s, alpha, i === 4 ? "#ffc99a" : "#b4d5ff");
-    }
+    for (let i = 3; i <= 5; i++)
+      star(c, positions[i], i, t, active === i || preview);
     c.restore();
     return positions;
   }
-  return { size, go, draw };
+  return {
+    size,
+    go,
+    draw,
+    get moving() {
+      return route.moving;
+    },
+  };
 }
