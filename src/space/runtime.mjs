@@ -66,9 +66,10 @@ export function mountSpace(stage, stars, push) {
     paused: () => paused,
     choose: (v, instant) => {
       hover = -1;
-      detail(v - 8);
+      const subject = v === views.iceScope ? views.neptune : v - 8;
+      detail(subject);
       scene.go(v, instant || paused);
-      if (!instant) chime(v < 8 ? -1 : v - 8);
+      if (!instant) chime(subject);
     },
     paint: () => paint(0),
     hover: (i) => {
@@ -321,6 +322,7 @@ export function mountSpace(stage, stars, push) {
       const still = heldProgress ?? Math.round(p);
       scene.seek(sampleJourney(paused ? still : p));
       if (p > 0.38 && p < 2.9) enhance("gas");
+      if (p > 1.8 && p < 4) enhance("ice");
       if (p > 2.95 && p < 5) enhance("rust");
     }
     dirty = false;
@@ -524,8 +526,8 @@ export function mountSpace(stage, stars, push) {
   on($("#sound"), "click", sound);
   on($("#view"), "click", () => openTelescope());
   on(stage, "click", (event) => {
-    const trigger = event.target.closest("[data-view-red]");
-    if (trigger) openTelescope(3, trigger);
+    const trigger = event.target.closest("[data-view-rings]");
+    if (trigger) openTelescope(2, trigger);
   });
   on($("#play"), "click", () => {
     paused = !paused;
@@ -570,6 +572,7 @@ export function mountSpace(stage, stars, push) {
   }
   function enhance(name, low = false) {
     if (!scene || downloaded.has(name)) return;
+    if (name === "gas") enhance("rings", low);
     downloaded.add(name);
     const priority = low || ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
     image(prefix + name, priority)
@@ -585,6 +588,7 @@ export function mountSpace(stage, stars, push) {
     enhance("flow");
   }
   function detail(index) {
+    if (index === views.neptune) enhance("ice");
     if (index >= 0 && index <= 6 && index !== 3)
       enhance(["horizon", "gas", "rust"][index] ?? "flare");
   }

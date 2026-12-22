@@ -458,7 +458,7 @@ article .byline {
   padding-top: 14px;
   margin-top: 26px;
 }
-#stage:not([data-ready]) [data-view-red] {
+#stage:not([data-ready]) [data-view-rings] {
   display: none;
 }
 .closing {
@@ -939,7 +939,7 @@ body.looking #space.dragging {
 .view span {
   width: 40px;
   height: 40px;
-  background: #070d1d url("/space/thumbs.webp") center left / 500% 100%
+  background: #070d1d url("/space/thumbs.webp") center left / 600% 100%
     no-repeat;
   border-radius: 50%;
   transition: transform 0.25s;
@@ -947,15 +947,18 @@ body.looking #space.dragging {
   display: block;
 }
 .view:nth-of-type(3) span {
-  background-position: 25% 50%;
+  background-position: 20% 50%;
 }
 .view:nth-of-type(4) span {
-  background-position: 50% 50%;
+  background-position: 40% 50%;
 }
 .view:nth-of-type(5) span {
-  background-position: 75% 50%;
+  background-position: 60% 50%;
 }
 .view:nth-of-type(6) span {
+  background-position: 80% 50%;
+}
+.view:nth-of-type(7) span {
   background-position: 100% 50%;
 }
 .view[aria-pressed="true"] span {
@@ -1079,13 +1082,13 @@ body.looking #space.dragging {
     height: 33px;
   }
 }
-@media (max-width: 340px), (max-width: 495px) and (max-height: 520px) {
+@media (max-width: 389px), (max-width: 535px) and (max-height: 520px) {
   #prior,
   #next {
     display: none;
   }
 }
-@media (max-width: 438px) and (max-height: 520px) {
+@media (max-width: 448px) and (max-height: 520px) {
   .scope-dock {
     flex-wrap: wrap;
     max-width: 310px;

@@ -2,75 +2,6 @@ import { slots } from "./destinations.mjs";
 
 const tau = Math.PI * 2;
 
-// A thin scattering layer over bands of methane clouds. Draw the bands in
-// latitudes on the disc so they curve around the limb.
-function neptune(c, halo) {
-  c.rotate(-0.29);
-  halo(c, -0.24, -0.34, 1.5, "#337bff", 0.39);
-  halo(c, -0.43, -0.54, 0.59, "#77ceff", 0.25);
-  const rim = c.createRadialGradient(0, 0, 0.997, 0, 0, 1.068);
-  rim.addColorStop(0, "#78c0ff87");
-  rim.addColorStop(0.17, "#448cef27");
-  rim.addColorStop(1, "#337bff00");
-  c.fillStyle = rim;
-  c.fillRect(-1.1, -1.1, 2.2, 2.2);
-  c.beginPath();
-  c.arc(0, 0, 1, 0, tau);
-  c.clip();
-  const ocean = c.createLinearGradient(-0.61, -0.82, 0.59, 0.48);
-  ocean.addColorStop(0, "#bcfaff");
-  ocean.addColorStop(0.23, "#609dea");
-  ocean.addColorStop(0.7, "#2759af");
-  ocean.addColorStop(1, "#132e79");
-  c.fillStyle = ocean;
-  c.fillRect(-1, -1, 2, 2);
-  for (let i = 0; i < 560; i++) {
-    const lat = i * Math.PI / 560 - Math.PI / 2;
-    const r = Math.cos(lat), y = 0.985 * Math.sin(lat);
-    const band = Math.sin(14 * lat) + Math.sin(35 * lat) * 0.7
-      + Math.sin(93 * lat + 1) * 0.4 + Math.sin(426.2 * lat) * 0.32;
-    c.globalAlpha = 0.046 * Math.abs(band);
-    c.strokeStyle = band > 0 ? "#e3faff" : "#001855";
-    c.lineWidth = 0.008 * r + 0.001;
-    c.beginPath();
-    c.ellipse(0, y, r, 0.173 * r, 0, 0, Math.PI);
-    c.stroke();
-  }
-  c.globalAlpha = 1;
-  for (const [x, y, length] of [[-0.4, -0.208, 0.27], [-0.64, -0.24, 0.09],
-    [-0.38, -0.233, 0.23], [-0.63, 0.302, 0.25], [-0.19, -0.64, 0.18]]) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(-x * 0.24);
-    halo(c, 0, 0, length, "#efffff", 0.35, 0.031);
-    halo(c, 0, 0, length * 0.91, "#baebff", 0.21, 0.092);
-    c.restore();
-  }
-  const shadow = c.createRadialGradient(0.51, 0.83, 0.27, 0.51, 0.83, 1.93);
-  shadow.addColorStop(0, "#01040b");
-  shadow.addColorStop(0.41, "#01061afc");
-  shadow.addColorStop(0.567, "#020d2bea");
-  shadow.addColorStop(0.68, "#05174389");
-  shadow.addColorStop(0.85, "#012c6819");
-  shadow.addColorStop(1, "#1848af00");
-  c.fillStyle = shadow;
-  c.fillRect(-1, -1, 2, 2);
-  const atmosphere = c.createRadialGradient(0, 0, 0.8, 0, 0, 1);
-  atmosphere.addColorStop(0, "#499eff00");
-  atmosphere.addColorStop(0.88, "#53aaff24");
-  atmosphere.addColorStop(1, "#cfedffdd");
-  c.fillStyle = atmosphere;
-  c.globalCompositeOperation = "screen";
-  c.fillRect(-1, -1, 2, 2);
-  const night = c.createLinearGradient(-0.7, -0.8, 0.7, 0.8);
-  night.addColorStop(0.17, "#00020a00");
-  night.addColorStop(0.55, "#01040b32");
-  night.addColorStop(1, "#01040bf9");
-  c.globalCompositeOperation = "source-over";
-  c.fillStyle = night;
-  c.fillRect(-1, -1, 2, 2);
-}
-
 // The far side of the disk appears above and below the shadow, while the
 // foreground filaments cross it. Paint the light once at full resolution.
 function eclipse(c, halo) {
@@ -113,31 +44,78 @@ function eclipse(c, halo) {
   halo(c, -0.5, 0.072, 2.69, "#fff1bd", 0.77, 0.006);
 }
 
-export function deepSpace(makeLayer, halo) {
-  const textures = new Map();
-  function paint(c, pose, slot, extent, create) {
-    const [x, y, radius, , opacity] = pose[slot];
+export function deepSpace(makeLayer, halo, images) {
+  let disk;
+  function drawEclipse(c, pose) {
+    const [x, y, radius, , opacity] = pose[slots.eclipse];
     if (opacity < 0.001) return;
-    if (!textures.has(slot)) {
-      const layer = makeLayer();
-      layer.width = slot === slots.eclipse ? 1728 : 1536;
-      layer.height = slot === slots.eclipse ? 1008 : 1536;
-      const g = layer.getContext("2d");
-      const density = layer.width / (extent * 2);
-      g.translate(layer.width / 2, layer.height / 2);
+    const extent = 3.68;
+    if (!disk) {
+      disk = makeLayer();
+      disk.width = 1728;
+      disk.height = 1008;
+      const g = disk.getContext("2d");
+      const density = disk.width / (extent * 2);
+      g.translate(disk.width / 2, disk.height / 2);
       g.scale(density, density);
-      create(g, halo);
-      textures.set(slot, layer);
+      eclipse(g, halo);
     }
-    const layer = textures.get(slot);
-    const dx = radius * extent, dy = dx * layer.height / layer.width;
+    const dx = radius * extent, dy = dx * disk.height / disk.width;
     c.save();
     c.globalAlpha = opacity;
-    c.drawImage(layer, x - dx, y - dy, 2 * dx, 2 * dy);
+    c.drawImage(disk, x - dx, y - dy, 2 * dx, 2 * dy);
     c.restore();
   }
-  return (ctx, pose) => {
-    paint(ctx, pose, slots.neptune, 1.89, neptune);
-    paint(ctx, pose, slots.eclipse, 3.68, eclipse);
+  function iceMoon(c, pose, t) {
+    const [x, y, r, , opacity] = pose[slots.neptune];
+    if (opacity < 0.001) return;
+    c.save();
+    c.translate(x, y);
+    c.globalAlpha = opacity;
+    const phase = 2.04 + 0.082 * t;
+    const major = 1.61 * Math.cos(phase), minor = 0.44 * Math.sin(phase);
+    const mx = r * (0.866 * major - 0.5 * minor);
+    const my = r * (0.5 * major + 0.866 * minor);
+    const mr = r * 0.086;
+    const moon = () => c.drawImage(images.moon, mx - mr, my - mr, mr * 2, mr * 2);
+    if (Math.sin(phase) < 0) moon();
+    halo(c, -r * 0.64, -r * 0.48, r * 0.91, "#488edd", 0.22);
+    const d = r * 1.15;
+    c.drawImage(images.ice, -d, -d, d * 2, d * 2);
+    // Thin jets of frost catch the grazing light just above the limb.
+    c.save();
+    c.rotate(-0.74);
+    for (let i = 0; i < 4; i++) {
+      c.rotate(0.064 + 0.013 * Math.cos(2.4 * i));
+      const strength = 0.54 + 0.33 * Math.sin(t * 0.41 + 2.3 * i);
+      const height = (0.074 + 0.13 * strength) * r;
+      c.save();
+      c.translate(0, -r);
+      c.rotate(0.15 * Math.sin(i * 5.3 + 0.25 * t));
+      const plume = c.createLinearGradient(0, 0, 0, -height);
+      plume.addColorStop(0, "#dbffff");
+      plume.addColorStop(0.23, "#9de0ff5a");
+      plume.addColorStop(1, "#73bbff00");
+      c.globalAlpha *= 0.36 * strength;
+      c.fillStyle = plume;
+      for (let ray = 0; ray < 3; ray++) {
+        const width = height * (0.09 + 0.16 * ray);
+        c.beginPath();
+        c.moveTo(-r * 0.004, 0);
+        c.lineTo(-width, -height);
+        c.lineTo(width, -height);
+        c.lineTo(r * 0.004, 0);
+        c.fill();
+      }
+      c.restore();
+    }
+    c.restore();
+    if (Math.sin(phase) >= 0) moon();
+    c.restore();
+  }
+
+  return (ctx, pose, t) => {
+    iceMoon(ctx, pose, t);
+    drawEclipse(ctx, pose);
   };
 }

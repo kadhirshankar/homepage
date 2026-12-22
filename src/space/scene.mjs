@@ -1,3 +1,5 @@
+import { planet } from "./sphere.mjs";
+import { polarLights, satellite, storm } from "./weather.mjs";
 import { deepSpace } from "./worlds.mjs";
 import { drawMeteor, meteorAt, scintillation } from "./sky.mjs";
 import { createPortal } from "./portal.mjs";
@@ -23,7 +25,10 @@ export function Cosmos(surface, makeLayer, imgs) {
   const route = cameraPath();
   let followingScroll = false, lastSeek = -1;
   const drawPortal = createPortal(imgs);
-  const drawWorlds = deepSpace(makeLayer, halo);
+  const drawWorlds = deepSpace(makeLayer, halo, imgs);
+  const aurora = polarLights(makeLayer);
+  const gas = planet(makeLayer, imgs.gas, true);
+  const lava = planet(makeLayer, imgs.rust, false);
   let fadingPortal,
     remaining = 0;
   const pi = Math.PI,
@@ -178,16 +183,10 @@ export function Cosmos(surface, makeLayer, imgs) {
       ]);
     }
   }
-  // The rust world is a real sphere. Cache the ray/sphere intersections, UVs and
-  // lighting. Only the longitude offset changes when the surface turns.
-  const globes = new Map();
-  let detail = imgs.rust.width > 2000 ? 1000 : 672;
-  let approachingRust = false;
   function seek(pose) {
     followingScroll = true;
     if (lastView !== pose[6]) lastSeek = seconds;
     remaining = 0;
-    approachingRust = pose[2][4] > 0.02 && pose[2][2] > 0.04 * w;
     route.seek(pose);
   }
   function go(view, instant) {
@@ -196,93 +195,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       fadingPortal = route.portal;
       remaining = 0.14;
     } else if (instant) remaining = 0;
-    approachingRust = view === 2 || view === 10;
     route.go(view, instant);
-  }
-  function globe(res) {
-    if (globes.has(res)) return globes.get(res);
-    const globe = makeLayer(),
-      map = makeLayer();
-    const W = Math.min(imgs.rust.width, res <= 224 ? 768 : 3072),
-      H = W / 2;
-    map.width = W;
-    map.height = H;
-    const mc = map.getContext("2d", { willReadFrequently: true });
-    mc.drawImage(imgs.rust, 0, 0, W, H);
-    const texture = mc.getImageData(0, 0, W, H).data;
-    map.width = map.height = 1;
-    globe.width = globe.height = res;
-    const gc = globe.getContext("2d"),
-      buf = gc.createImageData(res, res),
-      out = buf.data;
-    const offset = new Int32Array(res * res),
-      shade = new Uint16Array(res * res),
-      glow = new Uint8Array(res * res);
-    const lim = [],
-      tilt = 0.18;
-    // Divide the costly latitude and lighting calculations over the approach.
-    function prepare(rows) {
-      const end = Math.min(res, lim.length + rows);
-      for (let y = lim.length; y < end; y++) {
-        const v = ((y + 0.5) * 2) / res - 1,
-          half = Math.sqrt(1 - v * v),
-          lo = Math.max(0, Math.floor(((1 - half) * res) / 2));
-        lim.push([y * res + lo, y * res + res - lo]);
-        for (let x = lo; x < res - lo; x++) {
-          const u = ((x + 0.5) * 2) / res - 1,
-            z = Math.sqrt(Math.max(0, 1 - u * u - v * v)),
-            i = y * res + x;
-          const lon = Math.atan2(u * cos(tilt) + v * sin(tilt), z);
-          const lat = Math.asin(
-            Math.max(-1, Math.min(1, v * cos(tilt) - u * sin(tilt))),
-          );
-          const U = Math.floor((0.5 + lon / (2 * pi)) * W),
-            V = Math.min(H - 1, Math.floor((0.5 + lat / pi) * H));
-          const light = -0.894 * u - 0.417 * v - 0.117 * z,
-            haze = Math.max(0, 0.45 + light) * (1 - z) ** 2.42;
-          offset[i] = (V * W + U) * 4;
-          shade[i] = Math.round(
-            (0.042 + 1.036 * Math.max(0, light + 0.024) ** 0.69 + 0.13 * haze) *
-              256,
-          );
-          glow[i] = Math.round(108 * haze);
-          out[i * 4 + 3] = Math.min(
-            255,
-            Math.max(
-              0,
-              Math.round((0.5 + ((1 - Math.hypot(u, v)) * res) / 2) * 255),
-            ),
-          );
-        }
-      }
-      return lim.length === res;
-    }
-    let last = -1;
-    function spin(angle) {
-      prepare(res);
-      const col = ((Math.round((angle * W) / (2 * pi)) % W) + W) % W;
-      if (last === col) return globe;
-      last = col;
-      // Wrap each longitude within its own texture row, including at ±180°.
-      let d = col * 4,
-        span = W * 4;
-      for (const [first, end] of lim)
-        for (let i = first; i < end; i++) {
-          const ptr = offset[i],
-            j = ptr + d - ((ptr % span) + d >= span ? span : 0);
-          const gain = shade[i],
-            air = glow[i],
-            at = i * 4;
-          out[at] = ((texture[j] * gain) >> 8) + air + 4;
-          out[at + 1] = ((texture[j + 1] * gain) >> 8) + ((air * 139) >> 8) + 6;
-          out[at + 2] = ((texture[j + 2] * gain) >> 8) + ((air * 95) >> 8) + 11;
-        }
-      gc.putImageData(buf, 0, 0);
-      return globe;
-    }
-    spin.prepare = prepare;
-    globes.set(res, spin);
-    return spin;
   }
   // Several distances share one vanishing point. Distant dust hardly
   // moves while foreground pinpoints sweep past during the approach.
@@ -533,11 +446,9 @@ export function Cosmos(surface, makeLayer, imgs) {
       }
       c.restore();
     }
-    drawWorlds(c, positions);
+    drawWorlds(c, positions, t);
     const [e, a, m] = positions;
-    let ready = true;
-    if (animate && approachingRust && (route.moving || followingScroll))
-      ready = globe(detail).prepare(Math.ceil(detail / (route.moving ? 26 : 15)));
+    const pixels = ratio * 2 * (camera?.scale ?? 1);
     if (
       m[4] > 0.001 &&
       (camera ||
@@ -552,13 +463,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       const r = m[2];
       if (active === 2) halo(c, 0, 0, r * 1.8, "#ec8650", 0.28);
       halo(c, -r * 0.78, -r * 0.36, r * 0.61, "#ff995b", 0.11);
-      const total = r * ratio * 2 * (camera?.scale ?? 1);
-      const level =
-        total < 269 || !ready || (!approachingRust && !globes.has(detail))
-          ? 216
-          : detail;
-      let time = Math.floor(t * 16) / 16;
-      const land = globe(level)(-0.014 * time - 0.115 + rotation);
+      const land = lava(imgs.rust, -0.019 * t - 0.115 + rotation, r * pixels, animate);
       c.drawImage(land, -r, -r, r * 2, r * 2);
       c.rotate(0.45);
       const atm = c.createLinearGradient(-r, 0, r, 0);
@@ -587,34 +492,28 @@ export function Cosmos(surface, makeLayer, imgs) {
         "#99bfff",
         active === 1 ? 0.34 : 0.17,
       );
-      // The two moons cross the front and far sides on separate inclined orbits.
-      const tracks = [
-        [2.43, 0.057, 1.92, 0.094, 0.242],
-        [2.97, 0.025, 5.42, 0.07, 0.33],
+      const moons = [
+        { ...satellite(t, 2.49, 1.96), radius: 0.061 },
+        { ...satellite(t, 3.06, 5.12, 0.37), radius: 0.034 },
       ];
-      function moons(front) {
-        for (const [radius, scale, phase, rate, tilt] of tracks) {
-          const angle = phase + t * rate;
-          let near = sin(angle);
-          if (near >= 0 !== front) continue;
-          const x = cos(angle) * radius * r,
-            y = near * radius * r * tilt,
-            R = r * scale * (1 + near * 0.043);
-          const toLight = -0.58 * x - 0.77 * y - 0.19 * near * radius * r;
-          const distance = Math.sqrt(
-            Math.max(0, (radius * r) ** 2 - toLight ** 2),
-          );
+      function drawMoons(front) {
+        for (const moon of moons) {
+          if ((moon.z >= 0) !== front) continue;
+          const size = r * moon.radius * (1 + 0.018 * moon.z);
           c.save();
-          if (toLight < 0 && distance < r * 1.05)
-            c.globalAlpha *=
-              0.26 + 0.74 * Math.max(0, (distance / r - 0.95) * 10);
-          c.drawImage(imgs.moon, x - R, y - R, 2 * R, 2 * R);
+          c.globalAlpha *= moon.light;
+          c.translate(moon.x * r, moon.y * r);
+          c.rotate(0.53);
+          c.drawImage(imgs.moon, -size, -size, size * 2, size * 2);
           c.restore();
         }
       }
-      moons(false);
-      c.drawImage(imgs.gas, -r * 2.35, -r * 1.15, r * 4.7, r * 2.3);
-      moons(true);
+      drawMoons(false);
+      const clouds = gas(imgs.gas, -0.027 * t + rotation, r * pixels, animate);
+      c.drawImage(clouds, -r, -r, 2 * r, 2 * r);
+      storm(c, r, t, rotation, halo);
+      c.drawImage(imgs.rings, -r * 2.35, -r * 0.68, r * 4.7, r * 1.36);
+      drawMoons(true);
       c.restore();
     }
     if (e[4] > 0.001 && e[1] - e[2] * 1.2 < h) {
@@ -631,6 +530,7 @@ export function Cosmos(surface, makeLayer, imgs) {
         active === 0 ? 0.28 : 0.134,
       );
       c.drawImage(imgs.horizon, -r * 1.17, -r * 1.17, 2.34 * r, 2.34 * r);
+      aurora(c, r, t, active === 0);
       let sx = r * sin(SUN_ANGLE),
         sy = -r * cos(SUN_ANGLE),
         b = Math.min(1.47, Math.pow(r / 1240, 0.534));
@@ -654,11 +554,6 @@ export function Cosmos(surface, makeLayer, imgs) {
   }
   function enhance(name, image) {
     imgs[name] = image;
-    if (name === "rust") {
-      // The small sphere stays in use during the approach.
-      globes.delete(detail);
-      detail = image.width > 2000 ? 1000 : 672;
-    }
     if (name === "flare") discs.clear();
     if (name === "nebula" && w && h) space();
   }

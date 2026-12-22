@@ -100,7 +100,7 @@ test("scroll takes control immediately after a flight or Telescope", () => {
 
 test("each stop has a reversible path and a valid Telescope shortcut", () => {
   const stops = [0, 568, 1460, 2028, 2596, 3800, 4368];
-  assert.deepEqual(chapterViews.map((_, i) => telescopeView(-1, i)), [0, 1, 2, 0, 3, 0, 0]);
+  assert.deepEqual(chapterViews.map((_, i) => telescopeView(-1, i)), [0, 1, 2, 5, 3, 0, 0]);
   for (const size of [[1440, 900, false], [320, 568, true]]) {
     const sample = journeyPath(...size);
     for (let i = 0; i < stops.length; i++) {

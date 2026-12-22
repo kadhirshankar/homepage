@@ -88,8 +88,8 @@ export const projects: Project[] = [
     body: [
       "I wanted a homepage that felt a little like looking up at the night sky. Someone looking for my work should also be able to find it in one click.",
       "Each planet has a matching link in the header. The three brightest stars open essays. A single canvas stays alive between pages so the camera can fly from one to the next.",
-      "The first version loaded every planet in full detail, even when it was barely a speck. By loading close-ups on approach, I cut the textures required for the opening desktop view from 4.96 MB to 255 KB.",
-      "To make the red planet turn, I map a texture onto a sphere and cache the lighting at each pixel. Dragging the planet changes the longitude under that light. You can try it in Telescope.",
+      "The first version loaded every planet in full detail, even when it was barely a speck. I now load close-ups on approach. The textures for the opening view take less than 300 KB.",
+      "Try turning the ringed planet in Telescope. The storm moves with the clouds while the rings cast a shadow in the same place. I calculate the lighting once for each point on the sphere and change which longitude falls under it.",
       "Every destination has its own URL and readable HTML. The articles still work if the scene fails to load, and visitors who prefer reduced motion can skip the flights.",
     ],
     links: [{ label: "Star map", href: "/stars" }],

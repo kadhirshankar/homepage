@@ -110,8 +110,8 @@ export function Controls() {
               </button>
               <button
                 className="view"
-                aria-label="Red planet"
-                title="Red planet (3)"
+                aria-label="Lava world"
+                title="Lava world (3)"
               >
                 <span></span>
               </button>
@@ -120,6 +120,9 @@ export function Controls() {
                 aria-label="Constellation"
                 title="Constellation (4)"
               >
+                <span></span>
+              </button>
+              <button className="view" aria-label="Ice world" title="Ice world (5)">
                 <span></span>
               </button>
               <button id="next" aria-label="Next view" title="Next view (→)">

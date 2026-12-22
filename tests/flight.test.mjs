@@ -56,8 +56,8 @@ test("reversing a flight starts at the visible frame, including between destinat
   const camera = cameraPath(),
     size = [1440, 900, false];
   camera.size(...size);
-  for (const from of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
-    for (const to of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
+  for (const from of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+    for (const to of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
       camera.go(from, true);
       camera.go(to);
       const frame = camera.step(0.71, true);

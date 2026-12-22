@@ -1,3 +1,5 @@
+import { views } from "./destinations.mjs";
+import { inclination } from "./sphere.mjs";
 import { glyph } from "./events.mjs";
 // Camera math shared by the homepage and the optional transparent embed.
 export function cameraLimits(cam, width, height) {
@@ -24,7 +26,7 @@ export function pickObject(items, x, y) {
     if (i === 1) {
       const X = dx * Math.cos(angle) + dy * Math.sin(angle);
       const Y = -dx * Math.sin(angle) + dy * Math.cos(angle);
-      if (Math.hypot(X, Y / 0.269) <= r * 2.3) return i;
+      if (Math.hypot(X, Y / inclination) <= r * 2.3) return i;
     }
   }
   return -1;
@@ -38,8 +40,8 @@ export function Telescope(options) {
     lens = $("reset");
   const buttons = Array.from(panel.querySelectorAll(".view"));
   const cam = { scale: 1, px: 0, py: 0, turn: 0 };
-  const routes = ["stars", "about", "work", "thoughts", "stars"];
-  const labels = ["Star map", "About", "Work", "Thoughts", "Star map"];
+  const routes = ["stars", "about", "work", "thoughts", "stars", "research"];
+  const labels = ["Star map", "About", "Work", "Thoughts", "Star map", "Research"];
   const pointers = new Map();
   let index = 0,
     visible = false,
@@ -55,6 +57,7 @@ export function Telescope(options) {
   const paint = () => options.paint();
   const hover = (id) => options.hover(id);
 
+  const canTurn = () => index === 2 || index === 3;
   function zoomUI() {
     lens.textContent = Number(cam.scale.toFixed(1)) + "×";
     lens.title = "Reset camera (R)";
@@ -64,7 +67,7 @@ export function Telescope(options) {
     );
     $("minus").disabled = cam.scale <= 1.001;
     $("plus").disabled = cam.scale >= 2.999;
-    canvas.dataset.action = cam.scale > 1.001 || index === 3 ? "pan" : "";
+    canvas.dataset.action = cam.scale > 1.001 || canTurn() ? "pan" : "";
   }
   function zoom(k, x, y) {
     const [w, h] = dims();
@@ -83,7 +86,7 @@ export function Telescope(options) {
     if (focus) $(quiet ? "reveal" : "quiet").focus({ preventScroll: true });
   }
   function choose(n, instant = false) {
-    index = ((n % 5) + 5) % 5;
+    index = (n + buttons.length) % buttons.length;
     reset();
     hover(-1);
     buttons.forEach((b, i) =>
@@ -92,7 +95,7 @@ export function Telescope(options) {
     $("subject").textContent = buttons[index].getAttribute("aria-label");
     $("read").href = "/" + routes[index];
     $("read").firstElementChild.textContent = labels[index];
-    options.choose(7 + index, instant);
+    options.choose(index === 5 ? views.iceScope : 7 + index, instant);
     paint();
   }
   function sync() {
@@ -200,7 +203,7 @@ export function Telescope(options) {
       start = previous;
       moved = false;
       clock = performance.now();
-      rotating = index === 3 && cam.scale <= 1.001;
+      rotating = canTurn() && cam.scale <= 1.001;
     } else {
       moved = true;
       rotating = false;
@@ -236,7 +239,7 @@ export function Telescope(options) {
       zoomUI();
     }
     if (rotating)
-      cam.turn -= (x - previous[0]) / Math.max(80, spots[2]?.[2] || w * 0.3);
+      cam.turn -= (x - previous[0]) / Math.max(80, spots[index - 1]?.[2] || w * 0.3);
     else {
       cam.px += x - previous[0];
       cam.py += y - previous[1];
@@ -307,7 +310,7 @@ export function Telescope(options) {
     else if (key === "-") $("minus").click();
     else if (key === " " && !e.target.closest("a,button")) options.toggle();
     else if (key === "home") choose(0);
-    else if (/^[0-4]$/.test(key)) choose(Number(key));
+    else if (/^[0-5]$/.test(key)) choose(Number(key));
     else if (key.startsWith("arrow")) {
       const dx = key === "arrowleft" ? -1 : key === "arrowright" ? 1 : 0;
       const dy = key === "arrowup" ? -1 : key === "arrowdown" ? 1 : 0;
@@ -316,8 +319,8 @@ export function Telescope(options) {
         cam.py -= 60 * dy;
         cameraLimits(cam, ...dims());
         paint();
-      } else if (e.shiftKey && index === 3) {
-        cam.turn += dx * 0.15;
+      } else if (e.shiftKey && canTurn()) {
+        cam.turn -= dx * 0.15;
         paint();
       } else if (dx) choose(index + dx);
       else zoom(cam.scale - 0.5 * dy);

@@ -5,6 +5,8 @@ export function openingTextures(compact, light = compact) {
     rust: "sky/rust",
     moon: light ? "mobile/moon" : "moon",
     gas: "sky/gas",
+    rings: "sky/rings",
+    ice: "sky/ice",
     horizon: "sky/horizon",
     flare: "sky/flare",
   };

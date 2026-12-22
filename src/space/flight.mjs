@@ -63,6 +63,11 @@ export function overview(w, h, portrait, telescope = false) {
 }
 
 export function framing(view, w, h, portrait) {
+  if (view === views.iceScope) {
+    const pose = framing(views.neptune, w, h, portrait);
+    pose[slots.neptune] = [w * 0.5, h * 0.455, Math.min(0.32 * w, 0.336 * h), 0, 1];
+    return pose;
+  }
   if (view === views.neptune || view === views.eclipse) {
     const eclipse = view === views.eclipse;
     const pose = framing(views.mars, w, h, portrait);

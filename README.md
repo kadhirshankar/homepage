@@ -39,10 +39,12 @@ A single [stage](src/space/stage.tsx) persists across routes. [Runtime](src/spac
 
 [Destinations](src/space/destinations.mjs) defines the chapter order and links. The [camera path](src/space/journey.mjs) follows native scroll position. [Ambient stars](src/space/sky.mjs) share the scene clock, which stops while paused or offscreen.
 
+[Sphere projection](src/space/sphere.mjs) keeps the sun fixed while the cloud belts and lava flows rotate. The ring plane determines the bend of the belts, the shadow and the shape of the hit target. [Weather](src/space/weather.mjs) uses the same clock for the aurora, storms and orbiting moons.
+
 Select a planet to visit a section or a bright star to read an essay. Direct links, paused motion and reduced motion skip the flight. Audio starts muted.
 
-- Press **T** for [Telescope](src/space/telescope.mjs) and **0–4** to choose a view.
-- Pinch, scroll or use **+** and **−** to zoom. Drag to pan or use **Shift** with the arrow keys. At 1×, drag the red planet to rotate it.
+- Press **T** for [Telescope](src/space/telescope.mjs) and **0–5** to choose a view.
+- Pinch, scroll or use **+** and **−** to zoom. Drag to pan or use **Shift** with the arrow keys. At 1×, drag the ringed or volcanic planet to turn it, or press **Shift** with the left or right arrow.
 - Press **R** to reset the camera, **H** to hide the controls or **Escape** to return.
 
 ## Release

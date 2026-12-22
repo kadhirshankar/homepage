@@ -40,6 +40,8 @@ test("both texture sets and fallback posters are present", () => {
     for (const file of [
       "horizon",
       "moon",
+      "rings",
+      "ice",
       "rust",
       "nebula",
       "gas",
