@@ -11,9 +11,9 @@ export const profile = {
   ],
   email: "kadhirsh@gmail.com",
   about: [
-    "My dad is the reason I got into software. I can’t point to the day it clicked. I just grew up wanting to understand what he could do with a computer.",
+    "I grew up curious about computers. My dad was the one who got me thinking I could make a career out of building software.",
     "I’m studying computer science and engineering at Ohio State, specializing in AI and minoring in economics. I expect to graduate in May 2027.",
-    "I spent 15 months at Huntington National Bank, going from building interfaces to teaching software to read documents. The part I still think about is how a system should behave when it’s unsure.",
+    "Over 15 months at Huntington National Bank, I went from building interfaces to working on AI document review. The part I still think about is how a system should behave when it’s unsure.",
     "I also lead the builders group at Ohio State’s Blockchain Club. I like seeing an idea go from a conversation with friends to something we can actually try.",
     "A good day outside of work involves a hard lift, pickup basketball and a long drive with Drake or Lil Baby on. I’ll go a few extra miles for good chicken.",
   ],
@@ -37,8 +37,8 @@ export const projects: Project[] = [
     body: [
       "In one of our test closings, the buyer got their deposit back. The script running the closing crashed before it could record the refund.",
       "My team built GroundTruth to help people research vacant land in Ohio. I wrote the escrow program. It holds the buyer’s deposit until reviewers approve the title, survey and septic checks. A hold blocks payment to the seller and lets the buyer request a refund.",
-      "When our connection hit a rate limit, retrying the transfer would have been a bad guess. I resumed the run by reading the deal’s transaction history. The refund was there. The script recovered the receipt and moved on to the second closing.",
-      "We verified both outcomes on Solana Devnet with 25 test USDC each. The 78 integration tests also cover attempts to pay the wrong account or settle twice.",
+      "We’d hit a rate limit while confirming the refund. The script needed to know whether the payment had already gone through. When I resumed the run, it checked the deal’s transaction history, found the refund and recovered the receipt before starting the next closing.",
+      "We verified both outcomes on Solana Devnet with 25 test USDC each. Our 78 integration tests also cover attempts to pay the wrong account or settle twice.",
     ],
     links: [
       {
@@ -62,7 +62,7 @@ export const projects: Project[] = [
     tools: "May 2025 – August 2026 · React · Java · Python · AWS",
     body: [
       "I started at Huntington National Bank as a front-end intern. I helped rebuild an investment calculator in React that new engineers could use to learn the bank’s design system.",
-      "During my software engineering co-op, I migrated at least eight banking services from SOAP to REST. For each one I compared the old and new responses to catch changes that could break a screen downstream.",
+      "During my software engineering co-op, I helped move eight banking services from SOAP to REST using Java. For each one I compared the old and new responses to catch changes that could break a screen downstream.",
       "My last summer focused on document classification. I built a Python prototype with Amazon Textract and Bedrock and tested it on more than 200 documents. The question that took the most thought was what to do with the ones the model couldn’t confidently classify.",
       "I built a Streamlit review queue so someone could check those files. I also cached the extracted text. Reopening a file no longer meant waiting for Textract to read it again.",
     ],

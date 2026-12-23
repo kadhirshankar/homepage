@@ -16,7 +16,7 @@ const previews: Record<string, [string, string]> = {
     "More about me",
   ],
   saturn: [
-    "I’ve worked on software that reads bank documents, holds a buyer’s deposit and tracks how well I sleep.",
+    "I spent a summer building a document classifier for a bank. I also built an iPhone app to see how I sleep after training.",
     "Explore projects",
   ],
   neptune: [

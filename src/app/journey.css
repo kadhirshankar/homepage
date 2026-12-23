@@ -130,6 +130,7 @@ html:has(#stage.home) {
   }
   .home .hero h1 span { display: block; }
   .home .hero { gap: clamp(16px, 2.75svh, 28px); }
+  .home .view-work { padding-inline: 17px; }
 }
 .introduction {
   --tint: 0.74;
@@ -261,7 +262,7 @@ body.looking :is(#advance, .skip) {
     --clouds: url("/space/sky/portrait.webp");
     --ocean: min(21.294vw, 9.795svh);
     --giant: min(43.71vw, 20.11svh);
-    --ocean-x: 19.1%;
+    --ocean-x: 15%;
     --ocean-y: 72.8%;
     --giant-x: 68.6%;
     --giant-y: 23%;

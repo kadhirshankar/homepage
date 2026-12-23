@@ -13,7 +13,7 @@ export function overview(w, h, portrait, telescope = false) {
   // Leave the optical center clear for the name and the direct work link.
   const layout = portrait
     ? [
-        [0.191, 0.728, 0.091],
+        [0.15, 0.728, 0.091],
         [0.686, 0.23, 0.093],
         [0.798, 0.775, 0.058],
         [0.162, 0.286],

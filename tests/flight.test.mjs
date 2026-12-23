@@ -32,7 +32,7 @@ test("wide views leave room around each selectable object", () => {
   }
 });
 test("the title and work link have a clear center on wide and compact screens", () => {
-  for (const size of sizes) {
+  for (const size of [...sizes, [320, 320, true], [320, 375, true], [320, 390, true]]) {
     const [w, h, compact] = size;
     const sky = framing(-1, ...size);
     const font = compact ? Math.min(w * 0.168, h * 0.094)
