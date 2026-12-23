@@ -11,6 +11,7 @@ test("homepage keeps projects and biography off the landing view", () => {
   assert.match(home, /<h1[^>]*>.*Kadhir.*Shankar.*<\/h1>/s);
   const [opening, previews] = home.split('id="earth"');
   assert.match(opening, /id="arrival".*<h1/s);
+  assert.match(opening, /<a [^>]*href="\/work"[^>]*>View work/);
   assert.doesNotMatch(opening, /<p[ >]|I study computer|My dad|<h2/);
   assert.doesNotMatch(home, /Huntington|VitalSense|GroundTruth|href="\/work\//);
   assert.match(previews, /earth-title.*<p>.*href="\/about".*saturn-title.*<p>.*href="\/work"/s);

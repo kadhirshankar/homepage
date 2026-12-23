@@ -1,4 +1,4 @@
-import { planet } from "./sphere.mjs";
+import { inclination, planet } from "./sphere.mjs";
 import { polarLights, satellite, storm } from "./weather.mjs";
 import { deepSpace } from "./worlds.mjs";
 import { drawMeteor, meteorAt, scintillation } from "./sky.mjs";
@@ -117,7 +117,7 @@ export function Cosmos(surface, makeLayer, imgs) {
     sky.height = skyHeight * ratio;
     const c = sky.getContext("2d");
     c.scale(ratio, ratio);
-    c.globalAlpha = hand ? 0.34 : 0.295;
+    c.globalAlpha = hand ? 0.415 : 0.44;
     if (imgs.nebula) c.drawImage(imgs.nebula, 0, 0, skyWidth, skyHeight);
     c.globalAlpha = 1;
     seed = 82402;
@@ -142,15 +142,12 @@ export function Cosmos(surface, makeLayer, imgs) {
       }
     }
     c.globalAlpha = 1;
-    const wash = c.createLinearGradient(
-      0,
-      0,
-      hand ? 0 : skyWidth,
-      hand ? skyHeight : 0,
+    const wash = c.createRadialGradient(
+      skyWidth * 0.5, skyHeight * 0.5, 0,
+      skyWidth * 0.5, skyHeight * 0.5, Math.max(skyWidth, skyHeight) * 0.45,
     );
-    wash.addColorStop(0, "#00000099");
-    wash.addColorStop(0.27, "#00000062");
-    wash.addColorStop(0.56, "#00000004");
+    wash.addColorStop(0, "#000000a8");
+    wash.addColorStop(0.43, "#00000042");
     wash.addColorStop(1, "#00000000");
     c.globalCompositeOperation = "destination-out";
     c.fillStyle = wash;
@@ -411,7 +408,7 @@ export function Cosmos(surface, makeLayer, imgs) {
     const portal = route.portal;
     const positions = state.map(([x, y, r, k, op], i) => {
       const drift = portal?.body === i ? portal.drift : 1;
-      const d = followingScroll ? 0 : [11, 14, 8, 5, 6, 5, 0, 9, 4][i] * drift;
+      const d = [11, 14, 8, 5, 6, 5, 0, 9, 4][i] * drift * (followingScroll ? 0.48 : 1);
       return [
         x - ux * d + sin(t * 0.112 + i) * d * 0.155,
         y - uy * d + sin(t * 0.2 + i * 2) * d * 0.26,
@@ -463,8 +460,20 @@ export function Cosmos(surface, makeLayer, imgs) {
       const r = m[2];
       if (active === 2) halo(c, 0, 0, r * 1.8, "#ec8650", 0.28);
       halo(c, -r * 0.78, -r * 0.36, r * 0.61, "#ff995b", 0.11);
-      const land = lava(imgs.rust, -0.019 * t - 0.115 + rotation, r * pixels, animate);
+      // A captured moon rises over the volcanic limb, then crosses the disc.
+      const companion = satellite(t, 1.82, 2.8, 0.38);
+      function drawCompanion() {
+        const size = r * 0.107;
+        c.save();
+        c.translate(companion.x * r, companion.y * r);
+        c.globalAlpha *= companion.light;
+        c.drawImage(imgs.moon, -size, -size, size * 2, size * 2);
+        c.restore();
+      }
+      if (companion.z < 0) drawCompanion();
+      const land = lava(imgs.rust, -0.019 * t - 0.115 + rotation, r * pixels, animate, t);
       c.drawImage(land, -r, -r, r * 2, r * 2);
+      if (companion.z >= 0) drawCompanion();
       c.rotate(0.45);
       const atm = c.createLinearGradient(-r, 0, r, 0);
       atm.addColorStop(0, "#ffe4bdbe");
@@ -509,10 +518,36 @@ export function Cosmos(surface, makeLayer, imgs) {
         }
       }
       drawMoons(false);
-      const clouds = gas(imgs.gas, -0.027 * t + rotation, r * pixels, animate);
+      const clouds = gas(imgs.gas, -0.027 * t + rotation, r * pixels, animate, t);
       c.drawImage(clouds, -r, -r, 2 * r, 2 * r);
+      // The lit limb sits beneath the front half of the rings.
+      c.save();
+      const rim = c.createLinearGradient(-0.81 * r, -0.58 * r, r * 0.46, r * 0.21);
+      rim.addColorStop(0, "#d7faffce");
+      rim.addColorStop(0.42, "#59cbfc54");
+      rim.addColorStop(0.82, "#409cff00");
+      c.strokeStyle = rim;
+      c.lineWidth = Math.max(0.8, r * 0.008);
+      c.beginPath();
+      c.arc(0, 0, r, 0, 2 * pi);
+      c.stroke();
+      c.restore();
       storm(c, r, t, rotation, halo);
       c.drawImage(imgs.rings, -r * 2.35, -r * 0.68, r * 4.7, r * 1.36);
+      // Small flecks on the near side catch the light at different times.
+      if (r > 22) {
+        for (let j = 0; j < 38; j++) {
+          const distance = 1.39 + 0.79 * ((j * 0.618) % 1);
+          const angle = j * 3.88 + t * 0.335 / distance ** 1.5;
+          const front = sin(angle);
+          if (front < 0) continue;
+          const brightness = (0.5 + 0.5 * sin(j * 11 + t * 0.94)) ** 8;
+          if (brightness < 0.035) continue;
+          const x = distance * cos(angle) * r;
+          const y = distance * front * inclination * r;
+          halo(c, x, y, Math.max(1.35, r * 0.014), "#fff2d9", brightness * front * 0.78);
+        }
+      }
       drawMoons(true);
       c.restore();
     }

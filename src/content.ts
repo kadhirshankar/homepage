@@ -11,9 +11,11 @@ export const profile = {
   ],
   email: "kadhirsh@gmail.com",
   about: [
-    "I’m Kadhir. I study computer science and engineering at Ohio State, where I specialize in AI and minor in economics.",
-    "I like building software for decisions people have to make. At Huntington, that meant figuring out which documents needed a second look. At Ohio State, I lead the Blockchain Club’s builders group.",
-    "Away from a screen, I lift, play basketball and drive farther than I need to for good food.",
+    "My dad is the reason I got into software. I can’t point to the day it clicked. I just grew up wanting to understand what he could do with a computer.",
+    "I’m studying computer science and engineering at Ohio State, specializing in AI and minoring in economics. I expect to graduate in May 2027.",
+    "I spent 15 months at Huntington National Bank, going from building interfaces to teaching software to read documents. The part I still think about is how a system should behave when it’s unsure.",
+    "I also lead the builders group at Ohio State’s Blockchain Club. I like seeing an idea go from a conversation with friends to something we can actually try.",
+    "A good day outside of work involves a hard lift, pickup basketball and a long drive with Drake or Lil Baby on. I’ll go a few extra miles for good chicken.",
   ],
 };
 
@@ -30,12 +32,13 @@ export const projects: Project[] = [
   {
     slug: "groundtruth",
     name: "GroundTruth",
-    summary: "Escrow for a land purchase",
+    summary: "An escrow program for buying land in Ohio",
     tools: "Rust · Anchor · Solana Devnet",
     body: [
-      "A buyer is ready to close on a piece of land. The title is clear, but the survey reveals a boundary dispute. What should happen to the money?",
-      "My team built GroundTruth to help people research vacant land in Ohio. I built the escrow program. It holds test USDC until the assigned reviewers approve the title, survey and septic checks.",
-      "A reviewer can put the deal on hold. That blocks payment to the seller and lets only the buyer request a refund. The 78 integration tests cover both outcomes, including attempts to pay the wrong account or settle twice.",
+      "In one of our test closings, the buyer got their deposit back. The script running the closing crashed before it could record the refund.",
+      "My team built GroundTruth to help people research vacant land in Ohio. I wrote the escrow program. It holds the buyer’s deposit until reviewers approve the title, survey and septic checks. A hold blocks payment to the seller and lets the buyer request a refund.",
+      "When our connection hit a rate limit, retrying the transfer would have been a bad guess. I resumed the run by reading the deal’s transaction history. The refund was there. The script recovered the receipt and moved on to the second closing.",
+      "We verified both outcomes on Solana Devnet with 25 test USDC each. The 78 integration tests also cover attempts to pay the wrong account or settle twice.",
     ],
     links: [
       {
@@ -55,12 +58,13 @@ export const projects: Project[] = [
   {
     slug: "huntington",
     name: "Huntington",
-    summary: "Banking software and document review",
-    tools: "React · Java · Python · AWS",
+    summary: "From a React calculator to AI document review",
+    tools: "May 2025 – August 2026 · React · Java · Python · AWS",
     body: [
-      "At Huntington National Bank, I helped build a React investment calculator that became an onboarding exercise for new engineers.",
-      "During my co-op, I moved banking services from SOAP to REST in Java. I compared responses from the old and new APIs to check that the applications using them would still see the same results.",
-      "I came back to work on document classification. I built a Python prototype with Amazon Bedrock, tested it on more than 200 documents and added a review queue for uncertain results. Caching previous extractions let reviewers revisit a file without running Textract again.",
+      "I started at Huntington National Bank as a front-end intern. I helped rebuild an investment calculator in React that new engineers could use to learn the bank’s design system.",
+      "During my software engineering co-op, I migrated at least eight banking services from SOAP to REST. For each one I compared the old and new responses to catch changes that could break a screen downstream.",
+      "My last summer focused on document classification. I built a Python prototype with Amazon Textract and Bedrock and tested it on more than 200 documents. The question that took the most thought was what to do with the ones the model couldn’t confidently classify.",
+      "I built a Streamlit review queue so someone could check those files. I also cached the extracted text. Reopening a file no longer meant waiting for Textract to read it again.",
     ],
     links: [
       {
@@ -72,12 +76,24 @@ export const projects: Project[] = [
   {
     slug: "vitalsense",
     name: "VitalSense",
-    summary: "A personal baseline for wearable data",
-    tools: "SwiftUI · Swift Charts · Python",
+    summary: "The iPhone app I use to track sleep and recovery",
+    tools: "SwiftUI · Swift Charts · Google Health",
     body: [
-      "A resting heart rate of 60 means very little to me on its own. I want to know how it compares with my last few weeks, and whether anything else changed at the same time.",
-      "I built an iPhone app that brings sleep, steps, resting heart rate and heart rate variability into one daily view. It shows a seven-day average alongside a baseline from the preceding 30 days.",
-      "The tricky part was keeping the history trustworthy. A day with zero steps and a day with no reading tell different stories. I separated missing readings from measurements, isolated cached records by account and tested how the app recovers after a Google Health session expires.",
+      "I like training hard. The morning after a workout, I want to know how I slept and whether my resting heart rate looks unusual for me. I built VitalSense so I could check both on one screen.",
+      "My iPhone app brings together sleep, resting heart rate, heart rate variability and steps. I compare the last seven days with the previous 30 to put a single morning in context.",
+      "A blank day turned out to be one of the most important things to get right. If I forget to wear a tracker, counting that day as zero can make an ordinary week look like a drop in activity. I keep missing readings separate so the average only includes days I actually recorded.",
+    ],
+  },
+  {
+    slug: "invoicebridge",
+    name: "InvoiceBridge",
+    summary: "A prototype for getting paid before an invoice is due",
+    tools: "React · TypeScript · Rust · Solana Devnet",
+    body: [
+      "A small business can finish a job today and wait a month for payment. At an Ohio State hackathon, I built a demo of what it would take for someone else to advance the money.",
+      "I kept the numbers small. A funder advances 8 test USDC to the business and receives 10 when the customer pays. I attached the invoice ID to each transfer so the app could match the payments to the right invoice after a refresh.",
+      "That left a bigger question. How does the funder know the customer agrees they owe the money? In the second version, I moved the rules into a Solana program and required the customer to acknowledge the invoice before anyone could fund it.",
+      "The prototype runs on a test network. It can check who signed and what they agreed to. Verifying that the underlying job was actually completed is a separate problem.",
     ],
   },
   {
@@ -86,10 +102,10 @@ export const projects: Project[] = [
     summary: "A sky you can navigate",
     tools: "Next.js · TypeScript · Canvas",
     body: [
-      "I wanted a homepage that felt a little like looking up at the night sky. Someone looking for my work should also be able to find it in one click.",
-      "Each planet has a matching link in the header. The three brightest stars open essays. A single canvas stays alive between pages so the camera can fly from one to the next.",
-      "The first version loaded every planet in full detail, even when it was barely a speck. I now load close-ups on approach. The textures for the opening view take less than 300 KB.",
-      "Try turning the ringed planet in Telescope. The storm moves with the clouds while the rings cast a shadow in the same place. I calculate the lighting once for each point on the sphere and change which longitude falls under it.",
+      "I wanted to make a site you could spend a few minutes exploring, even if you only came for one link. That gave me two ways to design the same trip. You can scroll from world to world or go straight to the page you came for.",
+      "The camera follows the position of each section on the page. When I first moved the planets to frame my name, the ocean world slipped out of sight before the rings appeared. I changed the path between them and tested the handoff across 312 screen sizes.",
+      "I load small textures for the opening view and bring in the detailed ones on approach. That keeps the first set under 300 KB.",
+      "Try turning the ringed planet in Telescope. The clouds slide under the shadow of the rings. I calculate the lighting once for each point on the sphere, then sample a different longitude as each cloud belt moves.",
       "Every destination has its own URL and readable HTML. The articles still work if the scene fails to load, and visitors who prefer reduced motion can skip the flights.",
     ],
     links: [{ label: "Star map", href: "/stars" }],

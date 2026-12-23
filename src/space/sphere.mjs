@@ -88,25 +88,42 @@ function surface(makeLayer, image, gas, res) {
     }
     return spans.length === res;
   }
-  let last = -1;
-  function render(angle) {
-    const phase = ((angle / tau) % 1 + 1) % 1 * width;
-    const shift = Math.floor(phase);
-    const fraction = Math.floor((phase - shift) * 32);
-    const step = shift * 32 + fraction;
-    if (last === step) return disc;
+  // Resolve the moving belts once per latitude, outside the pixel loop.
+  // Adjacent jets slip past one another without winding up the map.
+  const phaseByRow = new Uint32Array(height);
+  const emission = new Float32Array(height);
+  let last = -1, lastTime = -1;
+  function render(angle, time) {
+    const step = Math.floor(((angle / tau) % 1 + 1) % 1 * width * 32);
+    if (last === step && lastTime === time) return disc;
     last = step;
+    lastTime = time;
+    for (let row = 0; row < height; row++) {
+      const lat = row / height - 0.5;
+      const shear = gas
+        ? 0.005 * Math.sin(31 * lat) * Math.sin(time * 0.106)
+          + 0.0015 * Math.sin(85 * lat) * Math.sin(time * 0.27)
+        : 0;
+      phaseByRow[row] = (step + Math.round(shear * width * 32) + width * 32) % (width * 32);
+      if (!gas) {
+        emission[row] = 1.07 + 0.13 * Math.sin(time * 0.65 + 22 * lat)
+          + 0.06 * Math.sin(time * 1.4 - 42 * lat);
+      }
+    }
     for (const [first, end] of spans) {
       for (let i = first; i < end; i++) {
         const uv = offsets[i];
-        const x = (uv & 4095) + shift;
+        const row = uv >>> 12;
+        const phase = phaseByRow[row];
+        const fraction = phase & 31;
+        const x = (uv & 4095) + (phase >>> 5);
         const col = x >= width ? x - width : x;
-        const j = ((uv >>> 12) * width + col) * 4;
+        const j = (row * width + col) * 4;
         const next = col + 1 === width ? j - (width - 1) * 4 : j + 4;
         const edge = air[i], k = i * 4;
         // Blend across the longitude seam, including the thermal mask.
         const heat = gas ? 0 : ((32 - fraction) * tex[j + 3] + fraction * tex[next + 3]) >> 5;
-        const gain = Math.max(shade[i], heat);
+        const gain = heat ? Math.max(shade[i], Math.round(heat * emission[row])) : shade[i];
         const a = (32 - fraction) * gain, b = fraction * gain;
         out[k] = ((tex[j] * a + tex[next] * b) >> 13) + (gas ? edge * 0.71 : edge) + 3;
         out[k + 1] = ((tex[j + 1] * a + tex[next + 1] * b) >> 13) + (gas ? edge : edge * 0.47) + 6;
@@ -123,12 +140,12 @@ export function planet(makeLayer, thumbnail, gas) {
   const small = surface(makeLayer, thumbnail, gas, 192);
   small.prepare(192);
   let large, source;
-  return (image, angle, pixels, animate) => {
+  return (image, angle, pixels, animate, time = 0) => {
     // At 1× a phone close-up may only span 170–215 pixels. Switch before
     // the disc fills its column, keeping the wide map on the small projection.
     const compact = image.width <= 2000;
     if (image === thumbnail || pixels < (compact ? 160 : 226))
-      return small.render(angle);
+      return small.render(angle, time);
     if (source !== image) {
       source = image;
       large = surface(makeLayer, image, gas, compact ? 592 : 960);
@@ -136,6 +153,6 @@ export function planet(makeLayer, thumbnail, gas) {
     // Spread the first close-up across the approach. A paused frame needs
     // its full surface immediately since there won't be a next paint.
     return large.prepare(animate ? 72 : Infinity)
-      ? large.render(angle) : small.render(angle);
+      ? large.render(angle, time) : small.render(angle, time);
   };
 }

@@ -25,8 +25,39 @@ html:has(#stage.home) {
   background: none;
 }
 #stage.home:not([data-ready]) .veil {
+  --clouds: url("/space/sky/nebula.webp");
+  --ocean: min(11.934vw, 18.498svh);
+  --giant: min(26.32vw, 40.796svh);
   opacity: 1;
-  background: #020308 url("/space/wide.webp") center / cover no-repeat;
+  background:
+    radial-gradient(ellipse at center, #020308e0, #0203088f 65%),
+    #020308 var(--clouds) center / cover no-repeat;
+}
+/* The first paint and the no-script view use the same placement and
+   texture requests as the live scene, with no duplicate poster download. */
+#stage.home:not([data-ready]) .veil::before,
+#stage.home:not([data-ready]) .veil::after {
+  content: "";
+  position: absolute;
+  translate: -50% -50%;
+}
+#stage.home:not([data-ready]) .veil::before {
+  left: var(--ocean-x, 17.4%);
+  top: var(--ocean-y, 72.7%);
+  width: var(--ocean);
+  aspect-ratio: 1;
+  background: url("/space/sky/horizon.webp") center / contain no-repeat;
+}
+#stage.home:not([data-ready]) .veil::after {
+  left: var(--giant-x, 78.6%);
+  top: var(--giant-y, 26.4%);
+  width: var(--giant);
+  aspect-ratio: 4.7 / 1.36;
+  rotate: -0.365rad;
+  background:
+    url("/space/sky/rings.webp") center / 100% 100% no-repeat,
+    radial-gradient(ellipse 21.28% 73.53%, #223042, #0e1423 98%, transparent),
+    radial-gradient(ellipse closest-side, #779cff3d, transparent);
 }
 .home .mask {
   background: linear-gradient(#0104119e, transparent 17%, transparent 80%, #01031099);
@@ -44,11 +75,61 @@ html:has(#stage.home) {
   padding: max(90px, 11svh) var(--edge) max(98px, 11svh);
 }
 .home .hero {
-  left: var(--edge);
+  inset-inline: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
   translate: 0 var(--rise, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(18px, 3.6svh, 38px);
 }
 .home .hero h1 {
+  margin: 0;
+  font-size: min(8.75vw, 13svh, 10rem);
+  line-height: 1.04;
+  letter-spacing: -0.064em;
+  white-space: nowrap;
   pointer-events: none;
+}
+.home .hero h1 span { display: inline; }
+.view-work {
+  min-height: 46px;
+  padding: 0 21px;
+  border: 1px solid #dae7ff59;
+  border-radius: 40px;
+  background: linear-gradient(150deg, #d2ebff26, #a4bfff0a), #10182c80;
+  box-shadow: inset 0 1px #ffffff1c, 0 4px 20px #0002;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: white;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  transition: background-color 200ms, border-color 200ms;
+}
+.view-work svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 240ms var(--ease);
+}
+.view-work:is(:focus-visible, :hover) {
+  background-color: #31425db8;
+  border-color: #d4e8ff9c;
+}
+.view-work:is(:focus-visible, :hover) svg {
+  transform: translate(2px, -2px);
+}
+@media (max-aspect-ratio: 1/1), (max-width: 590px) and (min-height: 521px) {
+  .home .hero h1 {
+    font-size: min(16.8vw, 9.4svh);
+    line-height: 0.97;
+    letter-spacing: -0.059em;
+    padding: 0.04em;
+  }
+  .home .hero h1 span { display: block; }
+  .home .hero { gap: clamp(16px, 2.75svh, 28px); }
 }
 .introduction {
   --tint: 0.74;
@@ -177,7 +258,13 @@ body.looking :is(#advance, .skip) {
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   #stage.home:not([data-ready]) .veil {
-    background-image: url("/space/portrait.webp");
+    --clouds: url("/space/sky/portrait.webp");
+    --ocean: min(21.294vw, 9.795svh);
+    --giant: min(43.71vw, 20.11svh);
+    --ocean-x: 19.1%;
+    --ocean-y: 72.8%;
+    --giant-x: 68.6%;
+    --giant-y: 23%;
   }
   .chapter:not(#arrival) {
     align-items: flex-end;
@@ -186,9 +273,14 @@ body.looking :is(#advance, .skip) {
   }
   .introduction {
     width: min(100%, 29.75rem);
+    margin-inline: auto;
+    text-align: center;
+    text-wrap: balance;
     padding: clamp(20px, 5.8vw, 28px);
     padding-bottom: 12px;
   }
+  .introduction p { text-wrap: balance; }
+  #contact .outbound { justify-content: center; }
   .introduction h2 {
     font-size: clamp(1.875rem, 6vw, 2.4rem);
   }
@@ -246,7 +338,13 @@ body.looking :is(#advance, .skip) {
 }
 @media (max-height: 520px) and (min-aspect-ratio: 3/2) {
   #stage.home:not([data-ready]) .veil {
-    background-image: url("/space/wide.webp");
+    --clouds: url("/space/sky/nebula.webp");
+    --ocean: min(11.934vw, 18.498svh);
+    --giant: min(19.74vw, 30.597svh);
+    --ocean-x: 17.4%;
+    --ocean-y: 72.7%;
+    --giant-x: 78.6%;
+    --giant-y: 24%;
   }
   .home { --dock: max(7px, env(safe-area-inset-bottom)); }
   .chapter:not(#arrival) {
@@ -255,6 +353,7 @@ body.looking :is(#advance, .skip) {
   }
   .introduction {
     width: min(24rem, 52vw);
+    margin-inline: 0;
     padding: 14px 20px 6px;
     border-radius: 16px;
   }
@@ -263,7 +362,7 @@ body.looking :is(#advance, .skip) {
   .introduction a { margin-top: 4px; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .introduction, .home .tools, #advance {
+  .introduction, .home .tools, #advance, .view-work {
     background: #080f1c;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -272,11 +371,10 @@ body.looking :is(#advance, .skip) {
 
 /* Fade the outgoing content before it meets the fixed navigation.
    Keyboard focus always brings a chapter back into view. */
-#journey #arrival,
 #journey .chapter:not(:focus-within) {
   opacity: var(--visibility, 1);
 }
-#journey .chapter[data-faded]:not(:focus-within) .introduction {
+#journey .chapter[data-faded]:not(:focus-within) :is(.introduction, .view-work) {
   pointer-events: none;
 }
 .home .pin[inert] { visibility: hidden; }
@@ -318,8 +416,5 @@ article h2 {
   }
   #stage.home:not([data-menu-ready]) header {
     position: absolute;
-  }
-  #stage.home:not([data-menu-ready]) .hero {
-    top: max(138px, 16svh);
   }
 }

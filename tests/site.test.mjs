@@ -16,7 +16,12 @@ const slugs = [
   ...projects.map((p) => "work/" + p.slug),
   ...notes.map((n) => "thoughts/" + n.slug),
 ];
-const root = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : "";
+const { SITE_URL, VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+const root = VERCEL_ENV && VERCEL_ENV !== "production"
+  ? ""
+  : SITE_URL ? new URL(SITE_URL).origin
+  : VERCEL_ENV && VERCEL_PROJECT_PRODUCTION_URL ? "https://" + VERCEL_PROJECT_PRODUCTION_URL
+  : "";
 const exported = process.env.STATIC_EXPORT === "1";
 const build = exported ? "out/" : ".next/server/app/";
 const publicUrl = (slug) => root + "/" + slug + (slug && exported ? "/" : "");

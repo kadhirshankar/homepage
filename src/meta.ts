@@ -16,8 +16,13 @@ function origin(raw?: string) {
   return url.origin;
 }
 
-// Only a build with an explicit public origin should advertise itself to crawlers.
-export const siteUrl = origin(process.env.SITE_URL);
+// Vercel also exposes the production hostname to preview builds.
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const production = process.env.VERCEL_ENV === "production";
+export const siteUrl = process.env.VERCEL_ENV && !production
+  ? undefined
+  : origin(process.env.SITE_URL ||
+      (production && productionHost ? "https://" + productionHost : undefined));
 
 export function pagePath(path: string) {
   return process.env.STATIC_EXPORT === "1" && path !== "/" ? path + "/" : path;

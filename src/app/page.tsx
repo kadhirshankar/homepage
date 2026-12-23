@@ -7,24 +7,24 @@ import { pageMeta } from "@/meta";
 export const metadata = pageMeta(
   "/",
   profile.name,
-  "Software, AI and economics at Ohio State. Selected engineering work and notes on technology, markets and everyday life.",
+  "Kadhir Shankar studies computer science and engineering at Ohio State. Explore his software projects and writing on AI, markets and everyday life.",
 );
 
 const previews: Record<string, [string, string]> = {
   earth: [
-    "My dad got me into software. I study computer science at Ohio State. I’ll drive a long way for good food.",
+    "My dad got me interested in software. These days I study AI at Ohio State and play pickup whenever I can.",
     "More about me",
   ],
   saturn: [
-    "I’ve built tools to flag documents for review and to make sense of my own sleep and recovery data.",
-    "View work",
+    "I’ve worked on software that reads bank documents, holds a buyer’s deposit and tracks how well I sleep.",
+    "Explore projects",
   ],
   neptune: [
-    "If getting to orbit gets cheaper, who benefits most? I’d start with a farmer and a field that’s turning brown.",
+    "Who benefits when it gets cheaper to reach orbit? I started with a farmer deciding which field to check before dark.",
     "Read the research",
   ],
   mars: [
-    "Why take the long way home? I have an idea for a map that gives you ten extra minutes to get lost.",
+    "Sometimes I want the drive home to take ten minutes longer. I wish I could tell my maps app that.",
     "Browse thoughts",
   ],
   eclipse: [
@@ -43,6 +43,9 @@ export default function Home() {
             <h1 tabIndex={-1}>
               <span>{first}</span> <span>{rest.join(" ")}</span>
             </h1>
+            <Link href="/work" id="view-work" className="view-work">
+              View work <Icon name="ArrowUpRight" />
+            </Link>
           </div>
         </div>
         {sections.map(({ id, label, href }) => (
@@ -81,7 +84,7 @@ export default function Home() {
         <section className="chapter" id="contact" aria-labelledby="contact-title">
           <div className="introduction">
             <h2 tabIndex={-1} id="contact-title">Let’s talk.</h2>
-            <p>Have an idea, a question, or something you want to build together?</p>
+            <p>If you’re working on something interesting, I’d love to hear about it.</p>
             <div className="outbound">
               {[{ label: "Email", href: "mailto:" + profile.email }, ...profile.links].map(
                 ({ label, href }) => (

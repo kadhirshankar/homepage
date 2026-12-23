@@ -51,7 +51,9 @@ Select a planet to visit a section or a bright star to read an essay. Direct lin
 
 For a Next.js server, run `npm run check` then `npm start`. For a static host, run `STATIC_EXPORT=1 npm run check` and serve `out/` from the domain root. Serve each directory’s own `index.html` and keep the Next.js route files alongside it. Check a direct visit to `/work/groundtruth/` after deployment.
 
-Leave `SITE_URL` unset for previews and restrict access at the host. Preview builds request no indexing and have an empty sitemap. For a public build, set `SITE_URL` to the approved HTTPS origin before building. This enables canonical URLs, social previews, the sitemap and crawler access.
+On Vercel, import the repository root as a Next.js project with `main` as the production branch. The production build uses the assigned domain for canonical links, the sitemap and social previews. Override it with `SITE_URL` to choose a specific HTTPS origin. Keep `STATIC_EXPORT` unset on Vercel.
+
+On other hosts, set `SITE_URL` only for the public build. Preview builds request no indexing and have an empty sitemap. Restrict private access at the host.
 
 Before publishing, review the writing, work disclosures and contact links. Check a phone in both orientations, Safari, keyboard navigation, reduced motion and a cold load on a mobile connection.
 

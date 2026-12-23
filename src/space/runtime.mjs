@@ -328,8 +328,8 @@ export function mountSpace(stage, stars, push) {
     dirty = false;
     const pp = scene.draw(
       dt,
-      clean || home ? 0 : mouseX,
-      clean || home ? 0 : mouseY,
+      clean ? 0 : mouseX,
+      clean ? 0 : mouseY,
       hover,
       !paused,
       telescope.camera,

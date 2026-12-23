@@ -85,6 +85,7 @@ export function connectScroll(stage, on, invalidate, paused) {
     const travel = Math.max(0, Math.min(scrollY, stops[1] * 0.32));
     const rise = travel * Math.min(1, titleRoom / Math.max(1, stops[1] * 0.32));
     const opacity = Math.min(1, Math.max(0, (0.31 - progress) / 0.24));
+    chapters[0].toggleAttribute("data-faded", opacity < 0.3);
     chapters[0].style.setProperty("--visibility", opacity.toFixed(3));
     chapters[0].style.setProperty("--rise", (travel - rise).toFixed(1) + "px");
     for (let i = 1; i < chapters.length; i++) {

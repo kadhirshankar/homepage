@@ -72,3 +72,33 @@ test("the ice view stays centered and clear of the other worlds on either layout
     assert.deepEqual(pose.slice(0, 6).map((item) => item[4]), [0, 0, 0, 0, 0, 0]);
   }
 });
+
+test("cloud motion and thermal variation keep the same silhouette and pause exactly", () => {
+  const image = { width: 128 };
+  const data = new Uint8ClampedArray(128 * 64 * 4);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = 205 + (i % 44);
+    data[i + 1] = (i * 3) % 184;
+    data[i + 2] = 12;
+  }
+  for (const gas of [false, true]) {
+    let pixels;
+    const layer = () => ({
+      getContext: () => ({
+        drawImage() {},
+        getImageData: () => ({ data: data.slice() }),
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData(frame) { pixels = frame.data.slice(); },
+      }),
+    });
+    const draw = planet(layer, image, gas);
+    draw(image, 0, 90, true, 0);
+    const start = pixels;
+    draw(image, 0, 90, true, 8);
+    assert.notDeepEqual(pixels, start);
+    const moving = pixels;
+    for (let i = 3; i < start.length; i += 4) assert.equal(moving[i], start[i]);
+    draw(image, 0, 90, false, 8);
+    assert.equal(pixels, moving);
+  }
+});

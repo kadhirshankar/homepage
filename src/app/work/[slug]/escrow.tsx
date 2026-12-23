@@ -6,15 +6,17 @@ export function Escrow() {
   const [state, dispatch] = useReducer(advance, initial);
   const count = state.approved.length;
   const ready = count === reviewers.length;
+  const refunded = state.phase === "refunded";
+  const released = state.phase === "released";
   const status = {
     funded: ready
       ? "All three reviews cleared. The seller can be paid."
       : count
         ? count + " of 3 approved. Payment is still locked."
-        : "Approve the three reviews or place a hold.",
+        : "25 test USDC in escrow. Approve all three checks or place a hold.",
     held: "Payment blocked. Only the buyer can request a refund.",
-    released: "The seller received the funds. The deal is closed.",
-    refunded: "The buyer received a refund. The deal is closed.",
+    released: "The seller received 25 test USDC. The deal is closed.",
+    refunded: "The buyer got all 25 test USDC back. The deal is closed.",
   };
   return (
     <section className="closing" aria-label="Escrow simulation">
@@ -28,6 +30,11 @@ export function Escrow() {
           Reset
         </button>
       </div>
+      <dl className="balances" aria-label="Simulated balances in test USDC">
+        <div><dt>Buyer</dt><dd>{refunded ? 25 : 0}</dd></div>
+        <div><dt>Escrow</dt><dd>{released || refunded ? 0 : 25}</dd></div>
+        <div><dt>Seller</dt><dd>{released ? 25 : 0}</dd></div>
+      </dl>
       <div className="checks" role="group" aria-label="Reviewer approvals">
         {reviewers.map((name) => {
           const approved = state.approved.includes(name);

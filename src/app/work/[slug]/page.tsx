@@ -4,6 +4,7 @@ import { Article, Icon, NextPage } from "@/components";
 import { projects } from "@/content";
 import { pageMeta } from "@/meta";
 import { Escrow } from "./escrow";
+import { Week } from "./week";
 
 export function generateStaticParams() {
   return projects.map(({ slug }) => ({ slug }));
@@ -32,6 +33,7 @@ export default async function Project(props: PageProps<"/work/[slug]">) {
         <p key={line}>{line}</p>
       ))}
       {project.slug === "groundtruth" && <Escrow />}
+      {project.slug === "vitalsense" && <Week />}
       {project.links && (
         <div className="outbound">
           {project.links.map(({ href, label }) =>

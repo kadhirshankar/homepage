@@ -10,6 +10,7 @@ import { pickObject } from "../src/space/telescope.mjs";
 
 const sizes = [
   [320, 500, true],
+  [568, 320, false],
   [390, 844, true],
   [768, 1024, true],
   [667, 375, false],
@@ -30,6 +31,26 @@ test("wide views leave room around each selectable object", () => {
     }
   }
 });
+test("the title and work link have a clear center on wide and compact screens", () => {
+  for (const size of sizes) {
+    const [w, h, compact] = size;
+    const sky = framing(-1, ...size);
+    const font = compact ? Math.min(w * 0.168, h * 0.094)
+      : Math.min(w * 0.0875, h * 0.13, 160);
+    const title = (compact ? 2.02 : 1.04) * font;
+    const gap = compact ? Math.min(28, Math.max(16, h * 0.0275))
+      : Math.min(38, Math.max(18, h * 0.036));
+    const top = (h - title - gap - 46) / 2;
+    for (const [i, [x, y, r]] of sky.slice(0, 6).entries()) {
+      const clearance = i === 1 ? r * 1.06 : r;
+      assert(y + clearance < top - 3 || y - clearance > top + title + 3);
+      const dx = Math.max(0, Math.abs(x - w / 2) - 80);
+      const dy = Math.max(0, Math.abs(y - (h - top - 23)) - 23);
+      assert(Math.hypot(dx, dy) >= Math.max(26, r) + 4);
+    }
+  }
+});
+
 test("the camera moves through a geometric midpoint and tracks the sunrise", () => {
   for (const size of sizes) {
     const start = framing(-1, ...size);

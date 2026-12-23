@@ -49,14 +49,25 @@ export function journeyPath(width, height, compact) {
     const wide = poses.at(-1);
     const rest = [0.31, 0.20, 0.346, 0.176, 0.268, 0.378];
     rest.forEach((fraction, i) => { wide[i][1] = fraction * height; });
+  } else {
+    // Keep the left side free for contact links at the end of the flight.
+    const wide = poses.at(-1);
+    wide[slots.earth][0] = width * 0.556;
+    wide[3][0] = width * 0.51;
   }
   const legs = poses.slice(1).map((target, i) => {
     const start = poses[i].slice();
     const end = target.slice();
     if (chapters[i] === "earth") {
-      // Stage hidden rings just inside the edge while Earth is still visible.
-      start[slots.saturn] = project(start, end, 0.6)[slots.saturn];
-      start[slots.saturn][4] = 0;
+      // Use the visible horizon as the outgoing reference. The planets'
+      // bearings in the overview can be far apart on an ultrawide screen.
+      const [, , radius, tilt] = target[slots.saturn];
+      start[slots.saturn] = [
+        width * 0.91, height * (compact ? 0.15 : 0.24), radius * 0.24, tilt, 0,
+      ];
+      end[slots.earth] = [
+        width * 0.12, height * 1.28, Math.min(width, height) * 0.145, 0, 0,
+      ];
     } else if (i > 1) {
       // Separate the silhouettes during the pass. Both trajectories are
       // functions of the same position, so reversing a swipe retraces it.
