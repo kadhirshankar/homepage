@@ -19,7 +19,7 @@ const slugs = [
 const { SITE_URL, VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
 const root = VERCEL_ENV && VERCEL_ENV !== "production"
   ? ""
-  : SITE_URL ? new URL(SITE_URL).origin
+  : SITE_URL ? new URL(SITE_URL).origin + (process.env.NEXT_PUBLIC_BASE_PATH || "")
   : VERCEL_ENV && VERCEL_PROJECT_PRODUCTION_URL ? "https://" + VERCEL_PROJECT_PRODUCTION_URL
   : "";
 const exported = process.env.STATIC_EXPORT === "1";
@@ -110,7 +110,8 @@ test("the missing page is unindexed and has a route home", () => {
   const missing = readFileSync(file, "utf8");
   assert.match(missing, /<title>Page not found/);
   assert.match(missing, /name="robots" content="noindex/);
-  assert.match(missing, /<a [^>]*href="\/"/);
+  const home = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/";
+  assert([...missing.matchAll(/<a [^>]*href="([^"]+)"/g)].some((m) => m[1] === home));
 });
 
 test("the two local fonts are preloaded and stay below 50 KiB combined", () => {

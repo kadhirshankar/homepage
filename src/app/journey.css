@@ -26,7 +26,7 @@ html:has(#stage.home) {
 }
 #stage.home:not([data-ready]) .veil {
   opacity: 1;
-  background: #020308 url("/space/wide.webp") center / cover no-repeat;
+  background: #020308 var(--wide) center / cover no-repeat;
 }
 .home .mask {
   background: linear-gradient(#0104119e, transparent 17%, transparent 80%, #01031099);
@@ -228,7 +228,7 @@ body.looking :is(#advance, .skip) {
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   #stage.home:not([data-ready]) .veil {
-    background-image: url("/space/portrait.webp");
+    background-image: var(--portrait);
   }
   .chapter:not(#arrival) {
     align-items: flex-end;
@@ -302,7 +302,7 @@ body.looking :is(#advance, .skip) {
 }
 @media (max-height: 520px) and (min-aspect-ratio: 3/2) {
   #stage.home:not([data-ready]) .veil {
-    background-image: url("/space/wide.webp");
+    background-image: var(--wide);
   }
   .home { --dock: max(7px, env(safe-area-inset-bottom)); }
   .chapter:not(#arrival) {

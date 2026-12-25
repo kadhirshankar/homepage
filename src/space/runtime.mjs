@@ -1,3 +1,4 @@
+import { base, route } from "../paths.mjs";
 import { chapterViews, telescopeView, views } from "./destinations.mjs";
 import { loadSky, openingTextures } from "./textures.mjs";
 import { journeyPath } from "./journey.mjs";
@@ -84,7 +85,7 @@ export function mountSpace(stage, stars, push) {
     on,
     read: (i) => {
       // Selecting the current article doesn't change the Next.js pathname.
-      if (stars[i].href === location.pathname.replace(/\/+$/, ""))
+      if (stars[i].href === route(location.pathname))
         exitTelescope();
       else {
         journey.remember($("#view"));
@@ -480,8 +481,8 @@ export function mountSpace(stage, stars, push) {
   on($("#read"), "click", (e) => {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    const url = $("#read").pathname;
-    if (url === location.pathname.replace(/\/+$/, "")) exitTelescope();
+    const url = route($("#read").pathname);
+    if (url === route(location.pathname)) exitTelescope();
     else push(url);
   });
   on(
@@ -566,7 +567,7 @@ export function mountSpace(stage, stars, push) {
   async function image(url, priority = "auto") {
     const img = new Image();
     img.fetchPriority = priority;
-    img.src = url + ".webp";
+    img.src = base + url + ".webp";
     await img.decode();
     return img;
   }

@@ -1,3 +1,4 @@
+import { base } from "../paths.mjs";
 import { Icon } from "@/components";
 export function Controls() {
   return (
@@ -35,7 +36,7 @@ export function Controls() {
             <span id="subject" tabIndex={-1} aria-live="polite">
               Wide view
             </span>
-            <a id="read" href="/stars">
+            <a id="read" href={base + "/stars"}>
               <span>Star map</span> <Icon name="ArrowUpRight" />
             </a>
           </div>

@@ -1,3 +1,4 @@
+import { base } from "./paths.mjs";
 import type { Metadata } from "next";
 import { profile } from "@/content";
 
@@ -13,7 +14,7 @@ function origin(raw?: string) {
     url.pathname !== "/"
   )
     throw Error("SITE_URL must be the HTTPS origin of the public site.");
-  return url.origin;
+  return url.origin + base;
 }
 
 // Vercel also exposes the production hostname to preview builds.
@@ -38,16 +39,16 @@ export function pageMeta(
     title,
     description,
     ...(siteUrl && {
-      alternates: { canonical: new URL(pagePath(path), siteUrl) },
+      alternates: { canonical: siteUrl + pagePath(path) },
       openGraph: {
         type: path.startsWith("/thoughts/") ? "article" : "website",
         siteName: profile.name,
         title: full,
         description,
-        url: new URL(pagePath(path), siteUrl),
+        url: siteUrl + pagePath(path),
         images: [
           {
-            url: new URL("/space/share.jpg", siteUrl),
+            url: siteUrl + "/space/share.jpg",
             width: 1200,
             height: 630,
             alt: profile.name + " under a sky of stars and planets",
@@ -58,7 +59,7 @@ export function pageMeta(
         card: "summary_large_image",
         title: full,
         description,
-        images: [new URL("/space/share.jpg", siteUrl)],
+        images: [siteUrl + "/space/share.jpg"],
       },
     }),
   };

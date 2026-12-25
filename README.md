@@ -33,6 +33,8 @@ Select a planet to visit a section or a bright star to read an essay. Direct lin
 
 ## Release
 
+GitHub Pages uses the [publish workflow](.github/workflows/pages.yml). It builds a static copy for `/homepage/` and runs the full test suite before publishing. Choose GitHub Actions as the Pages source and run **Publish portfolio** once on `main`. Subsequent pushes to `main` publish automatically while Pages is enabled.
+
 For a Next.js server, run `npm run check` then `npm start`. For a static host, run `STATIC_EXPORT=1 npm run check` and serve `out/` from the domain root. Serve each directory’s own `index.html` and keep the Next.js route files alongside it. Check a direct visit to `/work/groundtruth/` after deployment.
 
 On Vercel, import the repository root as a Next.js project with `main` as the production branch. The production build uses the assigned domain for canonical links, the sitemap and social previews. Override it with `SITE_URL` to choose a specific HTTPS origin. Keep `STATIC_EXPORT` unset on Vercel.

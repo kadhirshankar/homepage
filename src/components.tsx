@@ -1,3 +1,4 @@
+import { base } from "./paths.mjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,7 +15,7 @@ export function Icon({ name }: { name: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <use href={"/icons.svg#" + name} />
+      <use href={base + "/icons.svg#" + name} />
     </svg>
   );
 }

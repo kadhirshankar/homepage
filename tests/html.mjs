@@ -8,5 +8,11 @@ export function page(slug) {
       : ".next/server/app/" + (route || "index") + ".html";
   const html = readFileSync(path, "utf8").split("<script>self.__next_f")[0];
   // Compare internal destinations independent of the host's trailing-slash policy.
-  return html.replace(/(<a\b[^>]*? href="\/[^"/#][^"#]*?)\/(?=#|")/g, "$1");
+  const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  const local = html.replace(/(?:href|src)="\/[^"]*/g, (attr) => {
+    if (!attr.startsWith(base + "/", attr.indexOf('"') + 1))
+      throw Error("Outside the deployment path: " + attr);
+    return attr.replace(base, "");
+  });
+  return local.replace(/(<a\b[^>]*? href="\/[^"/#][^"#]*?)\/(?=#|")/g, "$1");
 }

@@ -1,3 +1,4 @@
+import { route } from "../paths.mjs";
 import { chapters as itinerary } from "./destinations.mjs";
 import { cameraAt, panelOffset, progressAt, scrollAt } from "./journey.mjs";
 
@@ -149,7 +150,7 @@ export function connectScroll(stage, on, invalidate, paused) {
   on(stage, "click", follow, { capture: true });
 
   function historyChange(event) {
-    const next = location.pathname.replace(/\/+$/, "") || "/";
+    const next = route(location.pathname);
     if (path !== next) pending = event.state?.orbit ?? {};
   }
   on(window, "popstate", historyChange, { capture: true });

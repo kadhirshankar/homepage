@@ -1,3 +1,4 @@
+import { base } from "../paths.mjs";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { profile, stars } from "@/content";
@@ -31,7 +32,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={dmSans.className}>
-      <body>
+      <body
+        style={{
+          "--wide": `url("${base}/space/wide.webp")`,
+          "--portrait": `url("${base}/space/portrait.webp")`,
+          "--thumbs": `url("${base}/space/thumbs.webp")`,
+        } as React.CSSProperties}
+      >
         <Stage
           name={profile.name}
           initials={profile.initials}

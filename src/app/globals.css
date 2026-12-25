@@ -984,7 +984,7 @@ body.looking #space.dragging {
 .view span {
   width: 40px;
   height: 40px;
-  background: #070d1d url("/space/thumbs.webp") center left / 600% 100%
+  background: #070d1d var(--thumbs) center left / 600% 100%
     no-repeat;
   border-radius: 50%;
   transition: transform 0.25s;
@@ -1145,7 +1145,7 @@ body.looking #space.dragging {
 
 /* The static page remains usable while the sky is decoding or if canvas fails. */
 #stage:not([data-ready]) {
-  background: #020308 url("/space/wide.webp") center / cover no-repeat;
+  background: #020308 var(--wide) center / cover no-repeat;
 }
 /* Measure the canvas before the first frame, even when the poster is visible. */
 #stage:not([data-ready]) #space {
@@ -1189,7 +1189,7 @@ body.looking #space.dragging {
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   #stage:not([data-ready]) {
-    background-image: url("/space/portrait.webp");
+    background-image: var(--portrait);
   }
   @media (scripting: none) {
     #content {
@@ -1210,7 +1210,7 @@ body.looking #space.dragging {
 }
 @media (max-height: 520px) and (min-aspect-ratio: 3/2) {
   #stage:not([data-ready]) {
-    background-image: url("/space/wide.webp");
+    background-image: var(--wide);
   }
   #stage:not([data-ready]).map #chart {
     top: 50%;

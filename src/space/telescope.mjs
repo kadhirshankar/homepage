@@ -1,3 +1,4 @@
+import { base } from "../paths.mjs";
 import { views } from "./destinations.mjs";
 import { inclination } from "./sphere.mjs";
 import { glyph } from "./events.mjs";
@@ -93,7 +94,7 @@ export function Telescope(options) {
       b.setAttribute("aria-pressed", String(index === i)),
     );
     $("subject").textContent = buttons[index].getAttribute("aria-label");
-    $("read").href = "/" + routes[index];
+    $("read").href = base + "/" + routes[index];
     $("read").firstElementChild.textContent = labels[index];
     options.choose(index === 5 ? views.iceScope : 7 + index, instant);
     paint();
