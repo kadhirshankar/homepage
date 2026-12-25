@@ -458,7 +458,7 @@ article .byline {
   padding-top: 14px;
   margin-top: 26px;
 }
-#stage:not([data-ready]) [data-view-rings] {
+#stage:not([data-ready]) [data-scope-view] {
   display: none;
 }
 .week, .closing {

@@ -15,7 +15,7 @@ export function connectScroll(stage, on, invalidate, paused) {
   const query = (selector) => stage.querySelector(selector);
   const menu = query("#menu");
   const header = query("header");
-  let path, chapters, advance, stops, observer, pending, focusFrame;
+  let path, chapters, advance, bar, stops, observer, pending, focusFrame;
   let progress = 0;
   let position = 0;
   let step = -1;
@@ -73,6 +73,13 @@ export function connectScroll(stage, on, invalidate, paused) {
     position = progressAt(scrollY, stops);
     progress = cameraAt(scrollY, stops);
     const next = Math.min(chapters.length - 1, Math.floor(progress + 0.35));
+    if (bar) {
+      bar.style.setProperty("--travel", (progress / (chapters.length - 1)).toFixed(4));
+      if (step !== next) {
+        bar.children[step]?.removeAttribute("aria-current");
+        bar.children[next].setAttribute("aria-current", "step");
+      }
+    }
     if (step !== next) {
       step = next;
       const target = chapters[(step + 1) % chapters.length];
@@ -121,10 +128,12 @@ export function connectScroll(stage, on, invalidate, paused) {
   function follow(event) {
     const link = event.target.closest("a");
     if (!link || !plainClick(event) || link.origin !== location.origin) return;
-    if (chapters && (link === advance || link.matches(".skip, #brand"))) {
+    if (chapters && (link === advance || link.matches(".skip, #brand, #route-bar a"))) {
       event.preventDefault();
       const index =
-        link === advance ? (step + 1) % chapters.length : link.id === "brand" ? 0 : 1;
+        link === advance ? (step + 1) % chapters.length :
+          link.id === "brand" ? 0 : itinerary.indexOf(link.hash.slice(1));
+      if (index === -1) return;
       const focus = !event.detail || link.matches(".skip");
       if (focus)
         chapters[index].querySelector("h1, h2").focus({ preventScroll: true });
@@ -185,6 +194,7 @@ export function connectScroll(stage, on, invalidate, paused) {
       ? Array.from(stage.querySelectorAll("#journey > .chapter"))
       : null;
     advance = query("#advance");
+    bar = query("#route-bar");
     if (chapters?.length === itinerary.length && advance) {
       measure(false);
       if (window.ResizeObserver) {

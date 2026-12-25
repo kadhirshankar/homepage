@@ -1,5 +1,6 @@
+import { corona } from "./corona.mjs";
 import { inclination, planet } from "./sphere.mjs";
-import { polarLights, satellite, storm } from "./weather.mjs";
+import { iceBelt, polarLights, satellite, storm } from "./weather.mjs";
 import { deepSpace } from "./worlds.mjs";
 import { drawMeteor, meteorAt, scintillation } from "./sky.mjs";
 import { createPortal } from "./portal.mjs";
@@ -28,7 +29,8 @@ export function Cosmos(surface, makeLayer, imgs) {
   const drawWorlds = deepSpace(makeLayer, halo, imgs);
   const aurora = polarLights(makeLayer);
   const gas = planet(makeLayer, imgs.gas, true);
-  const lava = planet(makeLayer, imgs.rust, false);
+  const plasma = corona(makeLayer, halo);
+  const sun = planet(makeLayer, imgs.rust, false);
   let fadingPortal,
     remaining = 0;
   const pi = Math.PI,
@@ -117,24 +119,24 @@ export function Cosmos(surface, makeLayer, imgs) {
     sky.height = skyHeight * ratio;
     const c = sky.getContext("2d");
     c.scale(ratio, ratio);
-    c.globalAlpha = hand ? 0.415 : 0.44;
+    c.globalAlpha = hand ? 0.76 : 0.82;
     if (imgs.nebula) c.drawImage(imgs.nebula, 0, 0, skyWidth, skyHeight);
     c.globalAlpha = 1;
     seed = 82402;
-    let count = Math.min(79000, Math.round(skyWidth * skyHeight * 0.016));
+    let count = Math.min(79000, Math.round(skyWidth * skyHeight * 0.022));
     for (let i = 0; i < count; i++) {
       const a = random(),
         b = random(),
         x = a * skyWidth,
         y = b * skyHeight,
-        d = Math.exp(-Math.abs(b - 0.54 + 0.59 * (a - 0.61)) * 12);
+        d = Math.exp(-Math.abs(b - 0.75 + 0.59 * a) * 12);
       if (random() > 0.22 + 0.65 * d) continue;
       const m = random() ** 8,
         rad = (0.19 + 0.61 * m) * (hand ? 0.93 : 1),
         clr =
           random() < 0.13 ? "#ffdac1" : random() < 0.4 ? "#a5bcff" : "#e6f6ff";
       c.globalAlpha =
-        (0.103 + random() * 0.57) * (0.6 + m * 0.44) * (0.7 + 0.3 * a);
+        (0.103 + random() * 0.74) * (0.6 + m * 0.44) * (0.88 + 0.12 * a);
       dot(c, x, y, rad, clr);
       if (m > 0.84) {
         halo(c, x, y, 3.8, clr, 0.28);
@@ -158,18 +160,18 @@ export function Cosmos(surface, makeLayer, imgs) {
         y = random(),
         g = Math.abs(
           y -
-            0.54 +
-            0.59 * (x - 0.61) +
+            0.75 +
+            0.59 * x +
             0.032 * sin(x * 12) +
             0.017 * cos(x * 22),
         );
-      if (random() > 0.73 * Math.exp(-g * 16) * x) continue;
+      if (random() > 0.55 * Math.exp(-g * 18)) continue;
       c.globalAlpha = random() * 0.27;
       dot(c, x * skyWidth, y * skyHeight, random() * 0.47 + 0.12, "#ffe8cd");
     }
     c.globalAlpha = 1;
     stars = [];
-    for (let i = 0; i < (hand ? 72 : 172); i++) {
+    for (let i = 0; i < (hand ? 88 : 205); i++) {
       stars.push([
         random() * w,
         random() * h,
@@ -458,33 +460,17 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.globalAlpha = m[4];
       c.translate(m[0], m[1]);
       const r = m[2];
-      if (active === 2) halo(c, 0, 0, r * 1.8, "#ec8650", 0.28);
-      halo(c, -r * 0.78, -r * 0.36, r * 0.61, "#ff995b", 0.11);
-      // A captured moon rises over the volcanic limb, then crosses the disc.
-      const companion = satellite(t, 1.82, 2.8, 0.38);
-      function drawCompanion() {
-        const size = r * 0.107;
-        c.save();
-        c.translate(companion.x * r, companion.y * r);
-        c.globalAlpha *= companion.light;
-        c.drawImage(imgs.moon, -size, -size, size * 2, size * 2);
-        c.restore();
-      }
-      if (companion.z < 0) drawCompanion();
-      const land = lava(imgs.rust, -0.019 * t - 0.115 + rotation, r * pixels, animate, t);
-      c.drawImage(land, -r, -r, r * 2, r * 2);
-      if (companion.z >= 0) drawCompanion();
-      c.rotate(0.45);
-      const atm = c.createLinearGradient(-r, 0, r, 0);
-      atm.addColorStop(0, "#ffe4bdbe");
-      atm.addColorStop(0.35, "#ffac6333");
-      atm.addColorStop(0.6, "#677aba11");
-      atm.addColorStop(1, "#7885ad17");
-      c.lineWidth = Math.max(0.5, r * 0.006);
-      c.strokeStyle = atm;
-      c.beginPath();
-      c.arc(0, 0, Math.max(0, r - 0.4), 0, pi * 2);
-      c.stroke();
+      plasma(c, r, t, active === 2);
+      const photosphere = sun(imgs.rust, -0.029 * t + rotation, r * pixels, animate, t);
+      c.drawImage(photosphere, -r, -r, r * 2, r * 2);
+      c.globalCompositeOperation = "lighter";
+      const rim = c.createRadialGradient(0, 0, r * 0.86, 0, 0, r * 1.02);
+      rim.addColorStop(0, "#ff3b0000");
+      rim.addColorStop(0.76, "#ff580624");
+      rim.addColorStop(0.9, "#ffcb53cc");
+      rim.addColorStop(1, "#ffa21e00");
+      c.fillStyle = rim;
+      c.fillRect(-1.02 * r, -1.02 * r, 2.04 * r, 2.04 * r);
       c.restore();
     }
     if (a[4] > 0.005) {
@@ -564,8 +550,10 @@ export function Cosmos(surface, makeLayer, imgs) {
         "#58adff",
         active === 0 ? 0.28 : 0.134,
       );
+      iceBelt(c, r, t, false, imgs.moon, Math.min(w, h));
       c.drawImage(imgs.horizon, -r * 1.17, -r * 1.17, 2.34 * r, 2.34 * r);
       aurora(c, r, t, active === 0);
+      iceBelt(c, r, t, true, imgs.moon, Math.min(w, h));
       let sx = r * sin(SUN_ANGLE),
         sy = -r * cos(SUN_ANGLE),
         b = Math.min(1.47, Math.pow(r / 1240, 0.534));

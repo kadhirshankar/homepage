@@ -50,10 +50,14 @@ export default async function Project(props: PageProps<"/work/[slug]">) {
             ),
           )}
           {project.slug === "homepage" && (
-            <button type="button" data-view-rings>
-              View the rings
-              <Icon name="Telescope" />
-            </button>
+            <>
+              <button type="button" data-scope-view="2">
+                View the rings <Icon name="Telescope" />
+              </button>
+              <button type="button" data-scope-view="3">
+                View the sun <Icon name="Telescope" />
+              </button>
+            </>
           )}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { RouteBar } from "@/space/route-bar";
 import { Icon } from "@/components";
 import { sections } from "@/space/destinations.mjs";
 import Link from "next/link";
@@ -97,6 +98,7 @@ export default function Home() {
           </div>
         </section>
       </div>
+      <RouteBar />
       <a id="advance" href="#earth" aria-label="Continue to About">
         <svg
           width="22"

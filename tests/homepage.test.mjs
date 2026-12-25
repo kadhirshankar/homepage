@@ -129,3 +129,18 @@ test("homepage chapters follow the camera order and finish with working contact 
   assert.ok(page("research").includes("https://www.usgs.gov/landsat-missions/landsat-data-access"));
   assert.ok(page("philosophy").includes("free Tuesday"));
 });
+
+test("the chapter controls follow the camera and include both endpoints", () => {
+  const bar = page("").split('id="route-bar"')[1].split("</div>")[0];
+  assert.deepEqual([...bar.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), chapters);
+  assert.equal((bar.match(/<a [^>]*aria-label="[^"]+"/g) ?? []).length, chapters.length);
+});
+
+test("the renderer write-up links to both interactive close-ups", () => {
+  const article = page("work/homepage");
+  const controls = [...page("").matchAll(/<button [^>]*class="view"[^>]+aria-label="([^"]+)"/g)];
+  for (const [index, name] of [[2, "Ring system"], [3, "Solar flares"]]) {
+    assert.ok(article.includes('data-scope-view="' + index + '"'));
+    assert.equal(controls[index]?.[1], name);
+  }
+});

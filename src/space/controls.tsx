@@ -26,6 +26,7 @@ export function Controls() {
           title="Open telescope (T)"
         >
           <Icon name="Telescope" />
+          <span>Telescope</span>
         </button>
       </div>
       <section id="scope" aria-label="Telescope" hidden>
@@ -110,8 +111,8 @@ export function Controls() {
               </button>
               <button
                 className="view"
-                aria-label="Lava world"
-                title="Lava world (3)"
+                aria-label="Solar flares"
+                title="Solar flares (3)"
               >
                 <span></span>
               </button>

@@ -526,8 +526,8 @@ export function mountSpace(stage, stars, push) {
   on($("#sound"), "click", sound);
   on($("#view"), "click", () => openTelescope());
   on(stage, "click", (event) => {
-    const trigger = event.target.closest("[data-view-rings]");
-    if (trigger) openTelescope(2, trigger);
+    const trigger = event.target.closest("[data-scope-view]");
+    if (trigger) openTelescope(Number(trigger.dataset.scopeView), trigger);
   });
   on($("#play"), "click", () => {
     paused = !paused;

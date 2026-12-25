@@ -79,3 +79,32 @@ export function storm(c, r, t, turn, halo) {
   halo(c, x, y, r * 0.15, "#919fff", intensity, 0.64);
   halo(c, x, y, r * 0.046, "#dbeaff", intensity, 0.59);
 }
+
+// Two arcs of ice left by a fractured moon. Draw the far pass first so
+// shards disappear behind the ocean world as they circle its axis.
+export function iceBelt(c, r, time, front, moon, distance) {
+  const fade = Math.min(1, Math.max(0, (0.26 - r / distance) * 8));
+  if (fade === 0) return;
+  c.save();
+  c.rotate(0.53);
+  const alpha = c.globalAlpha * fade;
+  for (let i = 0; i < 310; i++) {
+    const scatter = sin(i * 75.13) * cos(i * 13.4);
+    const orbit = 1.53 + 0.22 * scatter;
+    const phase = i * 2.39996 + 0.35 * sin(i * 2.39996 * 2);
+    const theta = phase + time * 0.22 / orbit ** 1.5;
+    const z = sin(theta);
+    if ((z >= 0) !== front) continue;
+    const size = 0.35 + r * (i % 43 === 0 ? 0.049 : 0.018 * (1 - Math.abs(scatter)) ** 3);
+    const x = r * orbit * cos(theta);
+    const y = r * (orbit * 0.29 * z + scatter * 0.11);
+    c.globalAlpha = alpha * (i % 43 ? 0.31 + 0.31 * cos(2 * theta) : 0.92);
+    if (size > 2) {
+      c.drawImage(moon, x - size, y - size, size * 2, size * 2);
+    } else {
+      c.fillStyle = i % 3 ? "#b9eaff" : "#609efd";
+      c.fillRect(x, y, size, size);
+    }
+  }
+  c.restore();
+}

@@ -1,3 +1,4 @@
+import { filament } from "../src/space/corona.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { coordinates, inclination, planet, ringShadow, sunlight } from "../src/space/sphere.mjs";
@@ -100,5 +101,18 @@ test("cloud motion and thermal variation keep the same silhouette and pause exac
     for (let i = 3; i < start.length; i += 4) assert.equal(moving[i], start[i]);
     draw(image, 0, 90, false, 8);
     assert.equal(pixels, moving);
+  }
+});
+
+test("solar loops stay rooted, evolve continuously and freeze on pause", () => {
+  for (const strand of [-1, -0.5, 0, 0.5, 1]) {
+    for (let phase = 0; phase <= 2 * Math.PI; phase += 0.1) {
+      for (const u of [0, 1]) assert(Math.abs(filament(u, strand, phase)[1]) < 1e-8);
+      const middle = filament(0.5, strand, phase);
+      assert(middle[1] > 0 && middle[1] < 1.3);
+      assert.deepEqual(filament(0.5, strand, phase), middle);
+      const next = filament(0.5, strand, phase + 0.016);
+      assert(Math.hypot(middle[0] - next[0], middle[1] - next[1]) < 0.02);
+    }
   }
 });

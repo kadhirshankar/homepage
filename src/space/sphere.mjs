@@ -44,15 +44,6 @@ function surface(makeLayer, image, gas, res) {
   source.drawImage(image, 0, 0, width, height);
   const tex = source.getImageData(0, 0, width, height).data;
   map.width = map.height = 1;
-  // Store thermal emission separately. Only exposed, incandescent rock
-  // stays visible in the night hemisphere.
-  if (!gas) {
-    for (let j = 0; j < tex.length; j += 4) {
-      const heat = Math.min(1, Math.max(0, (tex[j] - 1.35 * tex[j + 2] - 51) / 126));
-      tex[j + 3] = Math.round(heat * heat * 235);
-    }
-  }
-
   const disc = makeLayer();
   disc.width = disc.height = res;
   const ctx = disc.getContext("2d");
@@ -75,14 +66,15 @@ function surface(makeLayer, image, gas, res) {
         // The lower 12 bits contain the longitude, which wraps in its own row.
         offsets[i] = (Math.min(height - 1, Math.floor(v * height)) << 12)
           | (Math.floor(u * width) % width);
-        const light = gas
-          ? sunlight(x, y, z)
-          : -0.87 * x - 0.435 * y - 0.076 * z;
-        const rim = Math.max(0, 0.32 + light) * (1 - z) ** 2.4;
-        const transmission = gas ? ringShadow(x, y, z) : 1;
-        const diffuse = Math.max(0, light + 0.048) ** (gas ? 0.58 : 0.73);
-        shade[i] = Math.round((0.037 + 1.035 * diffuse * transmission) * 256);
-        air[i] = Math.round((gas ? 102 : 124) * rim);
+        if (gas) {
+          const light = sunlight(x, y, z);
+          const diffuse = Math.max(0, light + 0.048) ** 0.58;
+          shade[i] = Math.round((0.037 + 1.035 * diffuse * ringShadow(x, y, z)) * 256);
+          air[i] = Math.round(102 * Math.max(0, 0.32 + light) * (1 - z) ** 2.4);
+        } else {
+          // An emitting photosphere darkens at glancing angles.
+          shade[i] = Math.round(176 + 88 * z ** 0.76);
+        }
         out[i * 4 + 3] = Math.round(255 * (0.5 + (1 - Math.hypot(x, y)) * res * 0.5));
       }
     }
@@ -103,11 +95,11 @@ function surface(makeLayer, image, gas, res) {
       const shear = gas
         ? 0.005 * Math.sin(31 * lat) * Math.sin(time * 0.106)
           + 0.0015 * Math.sin(85 * lat) * Math.sin(time * 0.27)
-        : 0;
+        : 0.0016 * Math.cos(47 * lat + time * 0.26) * Math.sin(time * 0.39);
       phaseByRow[row] = (step + Math.round(shear * width * 32) + width * 32) % (width * 32);
       if (!gas) {
-        emission[row] = 1.07 + 0.13 * Math.sin(time * 0.65 + 22 * lat)
-          + 0.06 * Math.sin(time * 1.4 - 42 * lat);
+        emission[row] = 1.01 + 0.048 * Math.sin(time * 0.65 + 17 * lat)
+          + 0.029 * Math.sin(time * 1.4 - 42 * lat);
       }
     }
     for (const [first, end] of spans) {
@@ -121,9 +113,7 @@ function surface(makeLayer, image, gas, res) {
         const j = (row * width + col) * 4;
         const next = col + 1 === width ? j - (width - 1) * 4 : j + 4;
         const edge = air[i], k = i * 4;
-        // Blend across the longitude seam, including the thermal mask.
-        const heat = gas ? 0 : ((32 - fraction) * tex[j + 3] + fraction * tex[next + 3]) >> 5;
-        const gain = heat ? Math.max(shade[i], Math.round(heat * emission[row])) : shade[i];
+        const gain = gas ? shade[i] : Math.round(shade[i] * emission[row]);
         const a = (32 - fraction) * gain, b = fraction * gain;
         out[k] = ((tex[j] * a + tex[next] * b) >> 13) + (gas ? edge * 0.71 : edge) + 3;
         out[k + 1] = ((tex[j + 1] * a + tex[next + 1] * b) >> 13) + (gas ? edge : edge * 0.47) + 6;
