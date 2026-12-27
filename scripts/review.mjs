@@ -34,6 +34,27 @@ async function command(p, query) {
   await input.press("Enter");
   await p.locator("#palette").waitFor({state:"hidden"});
 }
+// Count actual paints of the main surface, independent of the browser's
+// animation callbacks. Headless CI throughput is diagnostic, never a gate.
+async function sample(p, name) {
+  const rate = await p.locator("#space").evaluate(async canvas => {
+    const ctx = canvas.getContext("2d");
+    const clear = ctx.clearRect;
+    let paints = 0;
+    ctx.clearRect = function(...args) {
+      paints++;
+      return clear.apply(this, args);
+    };
+    const start = performance.now();
+    try {
+      await new Promise(done => setTimeout(done, 2200));
+      return Math.round(paints * 10000 / (performance.now() - start)) / 10;
+    } finally {
+      ctx.clearRect = clear;
+    }
+  });
+  console.log(name, rate, "canvas paints/s");
+}
 async function capture(p, name) {
   await p.screenshot({path:"build/screens/"+name+".png"});
 }
@@ -54,9 +75,26 @@ try {
   await p.locator("#name-mode").selectOption("particles");
   await p.waitForTimeout(1550);
   await capture(p, "opening");
+  await sample(p, "Opening");
+  await p.locator("#space").evaluate(el => el.dispatchEvent(new Event("contextlost")));
+  await p.locator("#stage:not([data-ready])").waitFor();
+  assert(await p.locator("#name-mode").isHidden());
+  assert(await p.locator("#view-work").isVisible());
+  await p.locator("#space").evaluate(el => el.dispatchEvent(new Event("contextrestored")));
+  await p.locator("#stage[data-ready]").waitFor();
+  console.log("Canvas loss and recovery signals passed");
   await command(p, "jump philosophy");
   await p.waitForSelector('#route-bar a[aria-current="step"][href="#eclipse"]');
   await capture(p, "horizon");
+  await sample(p, "Horizon");
+  await command(p,"copy permalink");
+  await p.waitForFunction(()=>document.getElementById("confirmation").textContent==="Link copied");
+  const deepLink = await p.evaluate(()=>navigator.clipboard.readText());
+  assert.equal(deepLink, home+"#eclipse");
+  const linked = await open(1280,800,deepLink,true);
+  await linked.waitForSelector('#route-bar a[aria-current="step"][href="#eclipse"]');
+  await linked.close();
+  console.log("Chapter permalink round trip passed");
   await command(p,"black hole");
   assert.equal(await p.locator("#stage").getAttribute("data-hole"),"quiet");
   await command(p,"copy email");
@@ -64,6 +102,7 @@ try {
     await p.locator('#contact a[href^="mailto:"]').evaluate(a=>a.href.slice(7)));
   await command(p,"reduced motion");
   await p.locator("body.stop").waitFor();
+  await sample(p,"Paused");
   await command(p,"work");
   await p.waitForURL(home+"work/");
   await p.locator("#groundtruth summary").click();
@@ -102,9 +141,26 @@ try {
     await mobile.close();
     console.log("Layout passed",w,h);
   }
+  const basic = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}});
+  await basic.goto(home);
+  await basic.locator("#view-work").click();
+  await basic.waitForURL(home+"work/");
+  await basic.locator("#groundtruth summary").click();
+  await basic.locator("#groundtruth a[data-permalink]").click();
+  await basic.waitForURL(home+"work/groundtruth/");
+  await basic.close();
+  console.log("No-script reading path passed");
   const file = await open(1280,800,pathToFileURL("build/Horizon.html").href);
   await command(file,"jump philosophy");
   await file.locator('#route-bar a[aria-current="step"][href="#eclipse"]').waitFor();
+  await file.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText(text) { document.body.dataset.copied = text; } },
+    });
+  });
+  await command(file,"copy permalink");
+  assert.equal(await file.locator("body").getAttribute("data-copied"),
+    "https://kadhirshankar.github.io/homepage/#eclipse");
   await command(file,"work escrow");
   await file.locator(".closing").waitFor();
   await file.close();

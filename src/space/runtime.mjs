@@ -47,7 +47,7 @@ export function mountSpace(stage, stars, push) {
     mouseX = 0,
     mouseY = 0;
   const skyInput = { hover: null, trigger: null };
-  const skyOpen = () => !clean && !paused && current === -1 && journey.progress < 0.2;
+  const skyOpen = () => !!scene && !clean && !paused && current === -1 && journey.progress < 0.2;
   const drawSignature = signature(stage, on, skyOpen);
   const budget = textureBudget({
     deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
@@ -658,12 +658,40 @@ export function mountSpace(stage, stars, push) {
     fit();
     if (current === -1) enhance("horizon", true);
   }
-  load().catch(() => {
+  // The main surface is 2D. Its backing store can still be evicted on
+  // memory pressure. Leave the chapter DOM and its scroll position intact.
+  let suspended;
+  function poster() {
     if (disposed) return;
+    if (clean) exitTelescope(false);
+    if (soundOn) void sound();
+    cancelAnimationFrame(frame);
+    frame = 0;
     scene = null;
+    w = h = 0;
+    drawSignature(0);
     delete stage.dataset.ready;
+    delete stage.dataset.flying;
+    delete stage.dataset.portal;
     $(".tools").hidden = true;
+  }
+  on($("#space"), "contextlost", () => {
+    if (!scene) return;
+    suspended = scene;
+    poster();
   });
+  on($("#space"), "contextrestored", () => {
+    if (!suspended) return;
+    scene = suspended;
+    suspended = null;
+    try {
+      fit();
+      detail(current);
+    } catch {
+      poster();
+    }
+  });
+  load().catch(poster);
   return {
     navigate,
     dispose() {

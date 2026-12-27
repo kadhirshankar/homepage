@@ -21,6 +21,16 @@ function announce(message: string) {
   window.dispatchEvent(new CustomEvent("orbit-status", {detail: message}));
 }
 
+// The rail tracks scrolling without creating a new browser history entry.
+function permalink(href = location.href, anchor?: string) {
+  const url = new URL(href);
+  const step = document.querySelector<HTMLAnchorElement>('#route-bar a[aria-current="step"]');
+  url.search = "";
+  if (anchor) url.hash = anchor;
+  else if (step) url.hash = step.hash === "#arrival" ? "" : step.hash;
+  return url.href;
+}
+
 async function copy(value: string) {
   try {
     await navigator.clipboard.writeText(value);
@@ -87,8 +97,7 @@ export function Commands() {
       const item = (e.target as Element).closest<HTMLElement>("[data-copy]");
       if (!item) return;
       const link = item.closest("details")?.querySelector<HTMLAnchorElement>("a[data-permalink]");
-      const url = link?.href ?? location.href.split("#")[0]+"#"+item.dataset.copy;
-      void copy(url);
+      void copy(link ? permalink(link.href) : permalink(location.href, item.dataset.copy));
     }
     document.addEventListener("keydown", shortcut);
     document.addEventListener("click", anchor);
@@ -121,7 +130,7 @@ export function Commands() {
     ...chapters.map(c => ({label:"Jump to "+c.label, category:"Chapter",
       run:()=>go("/#"+c.id)})),
     {label:"Copy email", category:"Share", run:()=>copy(profile.email)},
-    {label:"Copy permalink", category:"Share", run:()=>copy(location.href)},
+    {label:"Copy permalink", category:"Share", run:()=>copy(permalink())},
     {label:"Toggle black hole intensity", category:"Scene", run:()=>change("hole")},
     {label:"Toggle constellation mode", category:"Name", run:()=>change("name")},
     {label:"Toggle reduced motion", category:"Scene", run:()=>change("motion")},

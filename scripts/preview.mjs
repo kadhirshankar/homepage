@@ -64,8 +64,7 @@ const bundled = await build({
           .replaceAll('location.hash === "#sky"', 'fragment() === "sky"')
           .replaceAll("location.hash.slice(1)", "fragment()")
           .replace('location.hash === "#evidence"', 'fragment() === "evidence"')
-          .replace('location.href.split("#")[0]+"#"+item.dataset.copy',
-            'location.href.split("#")[0]+"#"+here()+"#"+item.dataset.copy');
+          .replace("const url = new URL(href);", "const url = publishedLink(href);");
         return {contents:source, loader:path.endsWith(".tsx") ? "tsx" : "js"};
       });
     }
@@ -90,6 +89,14 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <body>${sprite}<div id="app" style="display:contents"></div><script>
 const textures = ${JSON.stringify(textures)};
 for(const key of ["wide","portrait","thumbs"]) document.body.style.setProperty("--"+key,"url("+textures["/space/"+key+".webp"]+")");
+// Never send a reviewer's local file path to the clipboard.
+function publishedLink(href) {
+  const [,route,hash] = href.split("#");
+  const url = new URL("https://kadhirshankar.github.io/homepage/");
+  if (route && route.startsWith("/")) url.pathname = "/homepage" + route.replace(/\\/+$/, "") + "/";
+  url.hash = hash || "";
+  return url;
+}
 function here() { return location.hash.startsWith("#/") ? location.hash.slice(1).split("#")[0] : "/"; }
 function fragment() { return location.hash.split("#")[2] || ""; }
 ${code}
