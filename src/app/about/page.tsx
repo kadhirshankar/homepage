@@ -10,7 +10,7 @@ export const metadata = pageMeta(
 
 export default function About() {
   return (
-    <Article title="About">
+    <Article title="About" label="Ohio State · Class of 2027">
       {profile.about.map((line) => (
         <p key={line}>{line}</p>
       ))}

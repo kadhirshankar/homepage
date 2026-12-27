@@ -565,6 +565,23 @@ export function mountSpace(stage, stars, push) {
     } catch {}
     refresh();
   });
+  on(window, "orbit-setting", e => {
+    const announce = detail => window.dispatchEvent(new CustomEvent("orbit-status", {detail}));
+    if (!scene) return announce("Scene controls need the live sky.");
+    const mode = $("#name-mode");
+    if (e.detail === "motion") $("#play").click();
+    if (e.detail === "hole") {
+      stage.dataset.hole = stage.dataset.hole === "quiet" ? "vivid" : "quiet";
+      paint(0);
+    }
+    if (e.detail === "name") {
+      mode.value = mode.value === "constellation" ? "particles" : "constellation";
+      paint(0);
+    }
+    announce(e.detail === "motion" ? (paused ? "Motion paused" : "Motion on")
+      : e.detail === "hole" ? "Black hole · " + stage.dataset.hole
+      : mode.selectedOptions[0].textContent + " on Home" + (paused ? " when motion resumes" : ""));
+  });
   on(motion, "change", () => {
     paused = motion.matches;
     try {

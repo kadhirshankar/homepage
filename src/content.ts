@@ -12,8 +12,8 @@ export const profile = {
   email: "kadhirsh@gmail.com",
   about: [
     "My dad got me into software engineering. Now I study computer science and engineering at Ohio State, where I specialize in AI and minor in economics. I graduate in May 2027.",
-    "I spent 15 months at Huntington National Bank. I started with an investment calculator and ended up building a document review tool. The most interesting part was figuring out when the software should ask a person for a second look.",
-    "I lead the builders group at Ohio State’s Blockchain Club. Lately I’ve been thinking about a question that comes up every time a payment app freezes. Did the money actually move?",
+    "I spent 15 months at Huntington National Bank. I helped rebuild an investment calculator, then built a review queue for documents an AI struggled to classify.",
+    "I lead the builders group at Ohio State’s Blockchain Club. I keep coming back to the moment a payment app freezes. How do you know if the money moved?",
     "Outside of that, I lift, play pickup basketball and look for new places to eat with friends. Give me a good chicken spot and a long drive with Drake or Lil Baby on and I’m happy.",
     "If you’re building something in AI or payments, or just want to trade ideas, I’d love to hear from you.",
   ],
@@ -24,6 +24,8 @@ type Project = {
   name: string;
   summary: string;
   tools: string;
+  role: string;
+  outcome: string;
   body: string[];
   links?: { label: string; href: string }[];
 };
@@ -33,6 +35,8 @@ export const projects: Project[] = [
     slug: "groundtruth",
     name: "GroundTruth",
     summary: "Try the escrow simulation and see how I prevented a duplicate refund",
+    role: "Escrow developer on a hackathon team",
+    outcome: "Recovered a missing refund receipt on Solana Devnet. Our 78 tests cover the payment rules, including attempts to settle twice.",
     tools: "Rust · Anchor · Solana Devnet",
     body: [
       "In one of our test closings, the buyer got their deposit back. The script running the closing crashed before it could record the refund.",
@@ -59,7 +63,9 @@ export const projects: Project[] = [
     slug: "huntington",
     name: "Huntington",
     summary: "How I flagged uncertain AI predictions for a human reviewer",
-    tools: "May 2025 – August 2026 · React · Java · Python · AWS",
+    role: "Software engineering co-op and intern · May 2025 – August 2026",
+    outcome: "Tested the classifier on 200+ documents and built a queue where reviewers could check uncertain results.",
+    tools: "React · Java · Python · AWS",
     body: [
       "What should happen when a document classifier can’t tell what it’s looking at? That question shaped the review tool I built during my last summer at Huntington National Bank.",
       "I tested a Python prototype on more than 200 documents. It used Amazon Bedrock to classify the extracted text. I built a Streamlit queue where a reviewer could check uncertain results.",
@@ -77,6 +83,8 @@ export const projects: Project[] = [
     slug: "vitalsense",
     name: "VitalSense",
     summary: "How my iPhone app handles a missing day of health data",
+    role: "iOS developer",
+    outcome: "I can compare a week of readings with the previous 30 days without counting a missing day as zero.",
     tools: "SwiftUI · Swift Charts · Google Health",
     body: [
       "I like training hard. The morning after a workout, I want to know how I slept and whether my resting heart rate looks unusual for me. I built VitalSense so I could check both on one screen.",
@@ -88,6 +96,8 @@ export const projects: Project[] = [
     slug: "invoicebridge",
     name: "InvoiceBridge",
     summary: "What a customer signature can prove about an invoice",
+    role: "Prototype developer",
+    outcome: "The program requires customer approval before funding and matches repayments to invoices after a refresh.",
     tools: "React · TypeScript · Rust · Solana Devnet",
     body: [
       "A small business can finish a job today and wait a month for payment. At an Ohio State hackathon, I built a demo of what it would take for someone else to advance the money.",
@@ -100,6 +110,8 @@ export const projects: Project[] = [
     slug: "homepage",
     name: "This site",
     summary: "A sky you can navigate",
+    role: "Designer and developer",
+    outcome: "One camera follows six chapters. Scroll back and the scene retraces the same path.",
     tools: "Next.js · TypeScript · Canvas",
     body: [
       "I wanted a place for my work and a few things I think about on long drives. I also wanted an excuse to build a telescope.",

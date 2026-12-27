@@ -18,8 +18,9 @@ export default function Stars() {
       </Link>
       <h1 tabIndex={-1}>Star map</h1>
       <div className="star-list">
-        {stars.map((s) => (
+        {stars.map((s, index) => (
           <Link key={s.href} href={s.href + "#sky"} className="topic">
+            <span className="index-no" aria-hidden="true">0{index + 1}</span>
             {s.label}
             <Icon name="Sparkle" />
           </Link>

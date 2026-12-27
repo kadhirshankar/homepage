@@ -13,11 +13,11 @@ export const metadata = pageMeta(
 
 const previews: Record<string, [string, string]> = {
   earth: [
-    "I study computer science and engineering at Ohio State, where I lead our blockchain club’s builders group. I’m usually up for a game of pickup.",
+    "I study computer science at Ohio State and lead the builders group in our blockchain club. After class, I play pickup.",
     "More about me",
   ],
   saturn: [
-    "I wrote an escrow program for land purchases. During a test, our script crashed right after a refund. I had to recover the receipt without paying the buyer twice.",
+    "I built an escrow program for land purchases. A crash during a test left me with a question. Had the refund gone through?",
     "Explore projects",
   ],
   neptune: [
@@ -53,7 +53,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        {sections.map(({ id, label, href }) => (
+        {sections.map(({ id, label, href }, index) => (
           <section
             key={id}
             className="chapter"
@@ -61,6 +61,7 @@ export default function Home() {
             aria-labelledby={id + "-title"}
           >
             <div className="introduction">
+              <div className="bearing" aria-hidden="true">0{index + 1} / 06</div>
               <h2 tabIndex={-1} id={id + "-title"}>
                 {label}
               </h2>
@@ -88,8 +89,9 @@ export default function Home() {
         ))}
         <section className="chapter" id="contact" aria-labelledby="contact-title">
           <div className="introduction">
+            <div className="bearing" aria-hidden="true">06 / 06</div>
             <h2 tabIndex={-1} id="contact-title">Let’s talk.</h2>
-            <p>If you’re building something in AI or payments, I’d love to hear what you’re working on. I’m open to projects and software roles.</p>
+            <p>I’m open to software roles and collaborations, especially in AI and payments.</p>
             <div className="outbound">
               {[{ label: "Email", href: "mailto:" + profile.email }, ...profile.links].map(
                 ({ label, href }) => (

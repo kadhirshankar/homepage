@@ -44,3 +44,14 @@ On other hosts, set `SITE_URL` only for the public build. Preview builds request
 ## Credits
 
 DM Sans is bundled under the [SIL Open Font License](public/fonts/OFL.txt). The [icon license](public/Lucide.txt) covers the Lucide symbols.
+
+## Interaction
+
+Use **Cmd/Ctrl + K** or the search button to find a page, jump to a chapter,
+copy a link or change a scene setting. Type a project name, tool or essay topic.
+Arrow keys move through matches, Enter selects and Escape closes the picker.
+
+The opening heading stays selectable in all three name modes. The particle
+layer follows the rendered text after fonts settle. Motion off keeps the
+plain heading. Philosophy uses the journey camera to lens a local crop of
+the sky. The orbit and light calculations are artistic approximations.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components";
 import { sections } from "./destinations.mjs";
+import { Commands } from "./commands";
 import { Controls, NameMode } from "./controls";
 import { mountSpace } from "./runtime.mjs";
 
@@ -65,6 +66,12 @@ export function Stage({ children, name, initials, stars, links }: Props) {
           {initials}
         </Link>
         <NameMode />
+        <button type="button" id="commands" aria-label="Search and commands" aria-keyshortcuts="Meta+k Control+k" hidden>
+          <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <kbd>⌘ K</kbd>
+        </button>
         <button
           type="button"
           id="menu"
@@ -119,6 +126,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
         ))}
       </div>
       <Controls />
+      <Commands />
     </main>
   );
 }

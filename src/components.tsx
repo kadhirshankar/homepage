@@ -49,7 +49,7 @@ export function Article({
           </Link>
         )}
         <h1 tabIndex={-1}>{title}</h1>
-        {label && <div className="byline">{label}</div>}
+        {label && <div className="byline bearing">{label}</div>}
         {children}
       </article>
     </div>
@@ -63,5 +63,19 @@ export function NextPage({ label, href }: { label: string; href: string }) {
       <strong>{label}</strong>
       <Icon name="ChevronRight" />
     </Link>
+  );
+}
+
+export function Inspection({id, label, children}: {
+  id: string; label: string; children: ReactNode;
+}) {
+  return (
+    <details className="inspection" id={id}>
+      <summary>{label}</summary>
+      <div>
+        {children}
+        <button type="button" data-copy={id}>Copy link</button>
+      </div>
+    </details>
   );
 }

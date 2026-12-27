@@ -1,4 +1,4 @@
-import { Article, Icon } from "@/components";
+import { Article, Icon, Inspection } from "@/components";
 import { pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
@@ -28,17 +28,19 @@ export default function Research() {
         growers renew after a season and how often the alerts change where
         they go.
       </p>
-      <p>
-        I could be wrong about where the advantage lies. If the image arrives
-        a day too late, even a perfect diagnosis might be useless. I’d change
-        my mind if growers kept paying for faster passes and switched freely
-        between the tools that interpret them.
-      </p>
-      <div className="outbound">
-        <a href="https://www.usgs.gov/landsat-missions/landsat-data-access">
-          USGS Landsat archive <Icon name="ArrowUpRight" />
-        </a>
-      </div>
+      <Inspection id="evidence" label="What would change my mind?">
+        <p>
+          I could be wrong about where the advantage lies. If the image arrives
+          a day too late, even a perfect diagnosis might be useless. I’d change
+          my mind if growers kept paying for faster passes and switched freely
+          between the tools that interpret them.
+        </p>
+        <div className="outbound">
+          <a href="https://www.usgs.gov/landsat-missions/landsat-data-access">
+            USGS Landsat archive <Icon name="ArrowUpRight" />
+          </a>
+        </div>
+      </Inspection>
     </Article>
   );
 }

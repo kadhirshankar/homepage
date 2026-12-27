@@ -22,7 +22,10 @@ export default function Philosophy() {
       </p>
       <p>
         But if my dad called and wanted to grab lunch, I’d want to be able to
-        go. He’s a big part of why I got into software in the first place.
+        go.
+      </p>
+      <p>
+        He’s a big part of why I got into software in the first place.
         It would be strange to spend years building a life around that interest
         and never have an afternoon free for him.
       </p>

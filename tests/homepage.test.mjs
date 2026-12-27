@@ -144,3 +144,20 @@ test("the renderer write-up links to both interactive close-ups", () => {
     assert.equal(controls[index]?.[1], name);
   }
 });
+
+test("the name remains text and the command picker ships with an accessible label", () => {
+  const html = page("");
+  assert.match(html, /<span>Kadhir<\/span>.*<span>Shankar<\/span>/s);
+  assert.match(html, /aria-label="Name appearance"/);
+  assert.match(html, /<dialog[^>]*aria-label="Commands"/);
+  assert.match(html, /id="confirmation"[^>]*aria-live="polite"/);
+});
+
+test("inline inspection preserves direct reading paths and a source for the research", () => {
+  for (const route of ["work", "thoughts", "research"]) {
+    const html = page(route);
+    assert.match(html, /<details[^>]*>.*?<summary>.*?<\/summary>.*?data-copy=/s);
+    if (route !== "research") assert.ok(html.includes("data-permalink"));
+    else assert.ok(html.includes('id="evidence"'));
+  }
+});

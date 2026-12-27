@@ -198,13 +198,22 @@ export function connectScroll(stage, on, invalidate, paused) {
     bar = query("#route-bar");
     if (chapters?.length === itinerary.length && advance) {
       measure(false);
+      const destination = itinerary.indexOf(location.hash.slice(1));
+      if (destination >= 0 && !returning) {
+        const heading = chapters[destination].querySelector("h1, h2");
+        focusFrame = requestAnimationFrame(() => {
+          if (!heading.isConnected || !stops) return;
+          window.scrollTo(0, stops[destination]);
+          heading.focus({ preventScroll: true });
+        });
+      }
       if (window.ResizeObserver) {
         observer = new ResizeObserver(() => measure(true));
         chapters.forEach((section) => observer.observe(section));
       }
     } else chapters = null;
     if (saved) restore(saved);
-    else if (!initial && !returning && scrollY) window.scrollTo(0, 0);
+    else if (!initial && !returning && scrollY && !itinerary.includes(location.hash.slice(1))) window.scrollTo(0, 0);
     update();
     return returning;
   }
