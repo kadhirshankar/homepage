@@ -105,3 +105,103 @@ export function corona(makeLayer, halo) {
     c.restore();
   };
 }
+
+// Screen-space approximation in shadow radii. Approaching material appears
+// hotter and brighter. Each annulus has its own angular velocity.
+export function orbitLight(radius, phase, time) {
+  const angle = phase + time * 1.32 / radius ** 1.5;
+  const boost = 1 - 0.58 * Math.cos(angle) / Math.sqrt(radius);
+  return { angle, light: boost ** 3 / 4 };
+}
+
+export function sourceRadius(r) {
+  return r - 1.24 / r * Math.max(0, (2.6 - r) / 1.6) ** 2;
+}
+
+// Cache an inverse map, not a frozen sky. Re-sample only when the crop
+// changes. Keep readback off the main canvas and bound it at every DPR.
+export function createLens(makeLayer) {
+  let source, result, map, output, last;
+  return function bendSky(c, sky, box, x, y, r, light, t) {
+    const n = light ? 192 : 416, half = n / 2;
+    if (!source || source.canvas.width !== n) {
+      const layer = makeLayer(), warp = makeLayer();
+      layer.width = layer.height = warp.width = warp.height = n;
+      source = layer.getContext("2d", { willReadFrequently: true });
+      result = warp.getContext("2d");
+      if (!source || !result) return;
+      output = result.createImageData(n, n);
+      map = new Int32Array(n * n);
+      for (let i = 0; i < map.length; i++) {
+        const u = i % n - half + .5, v = Math.floor(i / n) - half + .5;
+        const distance = Math.hypot(u, v) * 2.6 / half;
+        if (distance < .94 || distance >= 2.6) continue;
+        const k = sourceRadius(distance) / distance;
+        map[i] = (Math.floor(half + k*v) * n + Math.floor(half + k*u)) * 4;
+        output.data[i*4+3] = Math.min(1, (2.6-distance)*2.7, (distance-.94)*12) * 255;
+      }
+      last = null;
+    }
+    if (!result) return;
+    const [left, top, width, height] = box, d = r * 2.6;
+    const sx = (x-left-d)*sky.width/width, sy = (y-top-d)*sky.height/height;
+    const sw = 2*d*sky.width/width, sh = 2*d*sky.height/height;
+    if (!last || Math.abs(sw-last.sw) > 1 || Math.abs(sh-last.sh) > 1 ||
+        (t-last.t > .09 && Math.hypot(sx-last.sx, sy-last.sy) > .8)) {
+      last = { sx, sy, sw, sh, t };
+      source.fillStyle = "#020308";
+      source.fillRect(0, 0, n, n);
+      source.drawImage(sky, sx, sy, sw, sh, 0, 0, n, n);
+      const pixels = source.getImageData(0, 0, n, n).data;
+      const data = output.data;
+      for (let i = 0; i < map.length; i++) {
+        const j = map[i];
+        if (j === 0) continue;
+        data[i*4] = pixels[j];
+        data[i*4+1] = pixels[j+1];
+        data[i*4+2] = pixels[j+2];
+      }
+      result.putImageData(output, 0, 0);
+    }
+    c.drawImage(result.canvas, x-d, y-d, 2*d, 2*d);
+  };
+}
+
+export function accretion(c, t, strength, small) {
+  const tau = 2 * Math.PI;
+  const alpha = c.globalAlpha * strength;
+  c.globalCompositeOperation = "lighter";
+  c.lineCap = "round";
+  for (let i = 0; i < (small ? 98 : 240); ++i) {
+    const f = (i * .61803399) % 1;
+    const r = 1.12 + 2.05 * f ** 2;
+    const {angle, light} = orbitLight(r, i * 4.21, t);
+    const arc = .065 + .45 * ((i * .413) % 1);
+    c.lineWidth = .002 + .009 * (i % 7) / 6;
+    c.strokeStyle = light > .42 ? "#fff3cf" : "#ff8648";
+    c.globalAlpha = alpha * (.06 + .49 * light) * (1 - f ** 3);
+    c.beginPath();
+    for (let j = 0; j <= 10; ++j) {
+      const a = angle + j * arc / 10, s = Math.sin(a);
+      const k = Math.max(0, -s);
+      c.lineTo(Math.cos(a) * (r - k*k * (r - 1) * .34),
+        s * (.09 * r + k * (1.01 + f * .14 - .09*r)));
+    }
+    c.stroke();
+    if (Math.sin(angle) < 0) {
+      c.globalAlpha *= .36;
+      c.beginPath();
+      c.arc(0, 0, 1.01 + f*.12, -angle-arc, -angle);
+      c.stroke();
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = i * tau / 24 + t * .28;
+    c.globalAlpha = alpha * (.45 + .24*Math.sin(a*3-t) - .17*Math.cos(a));
+    c.strokeStyle = "#ffe6be";
+    c.lineWidth = .009;
+    c.beginPath();
+    c.arc(0, 0, .997 + .002 * Math.sin(t + a*2), a, a + tau/24);
+    c.stroke();
+  }
+}

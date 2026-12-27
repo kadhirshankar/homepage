@@ -1,10 +1,11 @@
+import { echoField } from "./echo.mjs";
 import { corona } from "./corona.mjs";
 import { inclination, planet } from "./sphere.mjs";
 import { iceBelt, polarLights, satellite, storm } from "./weather.mjs";
 import { deepSpace } from "./worlds.mjs";
 import { drawMeteor, meteorAt, scintillation } from "./sky.mjs";
 import { createPortal } from "./portal.mjs";
-import { cameraPath, SUN_ANGLE } from "./flight.mjs";
+import { cameraPath, horizonTilt, SUN_ANGLE } from "./flight.mjs";
 export function Cosmos(surface, makeLayer, imgs) {
   const ctx = surface.getContext("2d", { alpha: true }),
     sky = makeLayer(),
@@ -23,6 +24,7 @@ export function Cosmos(surface, makeLayer, imgs) {
     rotation = 0,
     skyWidth = 0,
     skyHeight = 0;
+  const echoes = echoField(makeLayer);
   const route = cameraPath();
   let followingScroll = false, lastSeek = -1;
   const drawPortal = createPortal(imgs);
@@ -351,6 +353,9 @@ export function Cosmos(surface, makeLayer, imgs) {
     animate = true,
     camera,
     preview = false,
+    input,
+    vivid = true,
+    light = false,
   ) {
     const c = ctx;
     const transitionTime = Math.min(0.22, dt);
@@ -380,13 +385,14 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.translate(-w / 2, -h / 2);
       rotation = turn || 0;
     } else rotation = 0;
-    c.drawImage(
-      sky,
+    const skyBox = [
       (w - sw) / 2 + w * panX * 0.124 - ux * 4 + sin(t * 0.032) * 13,
       (h - sh) / 2 + h * panY * 0.124 - uy * 4 + cos(t * 0.033) * 8,
       sw,
       sh,
-    );
+    ];
+    c.drawImage(sky, ...skyBox);
+    echoes.draw(c, sky, skyBox, animate ? input : null, dt, w, h, twinkle);
     // Scroll position can jump a full screen in one paint. Keep the depth
     // projection, reserving the shutter trails for deliberate flights.
     depthStars(c, view, lastView ?? view, animate && !followingScroll ? transitionTime : 0);
@@ -397,7 +403,9 @@ export function Cosmos(surface, makeLayer, imgs) {
         - ux * r * 8 + sin(t * 0.064) * (12 + depth * 21);
       const yy = (y - h / 2) * zoom + h / 2 + panY * h * 0.167
         - uy * r * 8 + sin(t * 0.049) * (4 + depth * 10);
-      const alpha = scintillation(t, f, s);
+      const glow = echoes.light(xx, yy);
+      const alpha = Math.min(1, scintillation(t, f, s) + glow * 0.75);
+      if (glow > 0.08) twinkle(c, xx, yy, r + glow * 0.85, glow, col);
       if (r > 1.024) twinkle(c, xx, yy, r * (0.66 + 0.47 * alpha), alpha, col);
       else {
         c.globalAlpha = alpha;
@@ -445,7 +453,9 @@ export function Cosmos(surface, makeLayer, imgs) {
       }
       c.restore();
     }
-    drawWorlds(c, positions, t);
+    drawWorlds(c, positions, t, {
+      sky, box: skyBox, tilt: horizonTilt(ux, uy), light: light || hand, vivid,
+    });
     const [e, a, m] = positions;
     const pixels = ratio * 2 * (camera?.scale ?? 1);
     if (

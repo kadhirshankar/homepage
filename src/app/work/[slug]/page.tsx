@@ -29,10 +29,11 @@ export default async function Project(props: PageProps<"/work/[slug]">) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <Article title={project.name} section="Work" label={project.tools}>
-      {project.body.map((line) => (
+      <p>{project.body[0]}</p>
+      {project.slug === "groundtruth" && <Escrow />}
+      {project.body.slice(1).map((line) => (
         <p key={line}>{line}</p>
       ))}
-      {project.slug === "groundtruth" && <Escrow />}
       {project.slug === "vitalsense" && <Week />}
       {project.links && (
         <div className="outbound">

@@ -483,3 +483,56 @@ body.looking #route-bar { visibility: hidden; }
 @media (min-width: 960px) and (max-width: 1080px) {
   .home #view span { display: none; }
 }
+
+.home .signature {
+  position: relative;
+  pointer-events: none;
+}
+.home .identity {
+  font-size: clamp(1rem, 1.45vw, 1.32rem);
+  letter-spacing: -.018em;
+  color: #e0e8f7;
+  text-shadow: 0 1px 9px #01040d;
+  margin-top: -.44em;
+  pointer-events: none;
+}
+#stardust {
+  position: absolute;
+  top: -88px;
+  left: -8vw;
+  width: calc(100% + 16vw);
+  height: calc(100% + 176px);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+@media (max-height: 450px) {
+  .home .hero { gap: 12px; }
+  .home .identity { font-size: .9rem; }
+}
+
+.home .signature h1 {
+  pointer-events: auto;
+  user-select: text;
+  touch-action: pan-y pinch-zoom;
+  cursor: text;
+}
+.home .signature h1 ::selection { background: #b9dbff; color: #021024; }
+#name-mode {
+  margin-right: auto;
+  background: transparent;
+  color: #cfdbed;
+  border: 0;
+  font: inherit;
+  font-size: .88rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+#name-mode option { background: #09101d; }
+@media (min-width: 761px) and (max-width: 1070px) {
+  header { gap: 10px; }
+  header nav { gap: 1.65vw; font-size: .88rem; }
+}
+@media (forced-colors: active) {
+  .signature h1 { opacity: 1 !important; }
+  #stardust { display: none; }
+}

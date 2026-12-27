@@ -1,3 +1,4 @@
+import { createLens, accretion } from "./corona.mjs";
 import { slots } from "./destinations.mjs";
 
 const tau = Math.PI * 2;
@@ -45,8 +46,9 @@ function eclipse(c, halo) {
 }
 
 export function deepSpace(makeLayer, halo, images) {
+  const bendSky = createLens(makeLayer);
   let disk;
-  function drawEclipse(c, pose) {
+  function drawEclipse(c, pose, t, lens) {
     const [x, y, radius, , opacity] = pose[slots.eclipse];
     if (opacity < 0.001) return;
     const extent = 3.68;
@@ -63,7 +65,16 @@ export function deepSpace(makeLayer, halo, images) {
     const dx = radius * extent, dy = dx * disk.height / disk.width;
     c.save();
     c.globalAlpha = opacity;
-    c.drawImage(disk, x - dx, y - dy, 2 * dx, 2 * dy);
+    const { sky, box, tilt: [yaw, pitch], light, vivid } = lens;
+    if (radius > 14 && opacity > .1)
+      bendSky(c, sky, box, x, y, radius, light, t);
+    c.translate(x, y);
+    c.rotate(yaw);
+    c.scale(1, 1 + pitch * .32);
+    c.drawImage(disk, -dx, -dy, 2 * dx, 2 * dy);
+    c.rotate(-.16);
+    c.scale(radius, radius);
+    accretion(c, t, vivid ? 1 : .32, light);
     c.restore();
   }
   function iceMoon(c, pose, t) {
@@ -114,8 +125,8 @@ export function deepSpace(makeLayer, halo, images) {
     c.restore();
   }
 
-  return (ctx, pose, t) => {
+  return (ctx, pose, t, lens) => {
     iceMoon(ctx, pose, t);
-    drawEclipse(ctx, pose);
+    drawEclipse(ctx, pose, t, lens);
   };
 }

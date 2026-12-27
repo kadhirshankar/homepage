@@ -13,11 +13,11 @@ export const metadata = pageMeta(
 
 const previews: Record<string, [string, string]> = {
   earth: [
-    "My dad got me interested in software. These days I study AI at Ohio State and play pickup whenever I can.",
+    "I study computer science and engineering at Ohio State, where I lead our blockchain club’s builders group. I’m usually up for a game of pickup.",
     "More about me",
   ],
   saturn: [
-    "I spent a summer building a document classifier for a bank. I also built an iPhone app to see how I sleep after training.",
+    "I wrote an escrow program for land purchases. During a test, our script crashed right after a refund. I had to recover the receipt without paying the buyer twice.",
     "Explore projects",
   ],
   neptune: [
@@ -41,9 +41,13 @@ export default function Home() {
       <div id="journey">
         <div className="chapter" id="arrival">
           <div className="hero">
-            <h1 tabIndex={-1}>
-              <span>{first}</span> <span>{rest.join(" ")}</span>
-            </h1>
+            <div className="signature">
+              <h1 tabIndex={-1}>
+                <span>{first}</span> <span>{rest.join(" ")}</span>
+              </h1>
+              <canvas aria-hidden="true" id="stardust" />
+            </div>
+            <div className="identity">I build AI tools and payment systems.</div>
             <Link href="/work" id="view-work" className="view-work">
               View work <Icon name="ArrowUpRight" />
             </Link>
@@ -85,7 +89,7 @@ export default function Home() {
         <section className="chapter" id="contact" aria-labelledby="contact-title">
           <div className="introduction">
             <h2 tabIndex={-1} id="contact-title">Let’s talk.</h2>
-            <p>If you’re working on something interesting, I’d love to hear about it.</p>
+            <p>If you’re building something in AI or payments, I’d love to hear what you’re working on. I’m open to projects and software roles.</p>
             <div className="outbound">
               {[{ label: "Email", href: "mailto:" + profile.email }, ...profile.links].map(
                 ({ label, href }) => (

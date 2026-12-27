@@ -2,6 +2,10 @@ import { slots, views } from "./destinations.mjs";
 // Bodies use screen-space [x, y, radius, inclination, visibility].
 // The sky tuple describes the view into the star field, including the
 // vanishing point multiplied by depth so redirects stay continuous.
+export const horizonTilt = (x, y) => [
+  .12 * Math.max(-1, Math.min(1, x)),
+  .10 * Math.max(-1, Math.min(1, y)),
+];
 export const SUN_ANGLE = 0.394;
 const sx = Math.sin(SUN_ANGLE);
 const sy = -Math.cos(SUN_ANGLE);

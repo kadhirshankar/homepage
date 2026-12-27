@@ -1,6 +1,7 @@
+import { signature } from "./signature.mjs";
 import { base, route } from "../paths.mjs";
 import { chapterViews, telescopeView, views } from "./destinations.mjs";
-import { loadSky, openingTextures } from "./textures.mjs";
+import { loadSky, openingTextures, textureBudget } from "./textures.mjs";
 import { journeyPath } from "./journey.mjs";
 import { connectScroll } from "./scroll.mjs";
 import { Cosmos } from "./scene.mjs";
@@ -45,7 +46,15 @@ export function mountSpace(stage, stars, push) {
     frame = 0,
     mouseX = 0,
     mouseY = 0;
-  let density = Math.min(2, window.devicePixelRatio || 1),
+  const skyInput = { hover: null, trigger: null };
+  const skyOpen = () => !clean && !paused && current === -1 && journey.progress < 0.2;
+  const drawSignature = signature(stage, on, skyOpen);
+  const budget = textureBudget({
+    deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
+    dpr: window.devicePixelRatio,
+  });
+  let visible = true, visibility;
+  let density = budget.dpr,
     sample = 0,
     slow = 0;
   const storageKey = "orbit:motion";
@@ -312,7 +321,7 @@ export function mountSpace(stage, stars, push) {
     });
   }
   function paint(dt) {
-    if (!scene || !w || !h) return;
+    if (!scene || !w || !h || document.hidden || !visible) return;
     const home = !clean && current === -1;
     if (home && dirty) {
       const p = journey.progress;
@@ -327,6 +336,8 @@ export function mountSpace(stage, stars, push) {
       if (p > 2.95 && p < 5) enhance("rust");
     }
     dirty = false;
+    drawSignature(dt);
+    if (!skyOpen()) skyInput.hover = skyInput.trigger = null;
     const pp = scene.draw(
       dt,
       clean ? 0 : mouseX,
@@ -335,6 +346,8 @@ export function mountSpace(stage, stars, push) {
       !paused,
       telescope.camera,
       home && journey.progress < 0.2 && targets.hasAttribute("data-trace"),
+      skyOpen() ? skyInput : null,
+      stage.dataset.hole !== "quiet", budget.light,
     );
     stage.toggleAttribute("data-flying", scene.moving);
     stage.toggleAttribute("data-portal", scene.entering);
@@ -344,7 +357,7 @@ export function mountSpace(stage, stars, push) {
   }
   function run(now) {
     frame = 0;
-    if (document.hidden || !scene) return;
+    if (document.hidden || !visible || !scene) return;
     if (paused) {
       if (dirty) paint(0);
       return;
@@ -375,7 +388,7 @@ export function mountSpace(stage, stars, push) {
     clock = performance.now();
     dirty = true;
     paint(0);
-    if (!paused && !document.hidden) frame = requestAnimationFrame(run);
+    if (!paused && !document.hidden && visible) frame = requestAnimationFrame(run);
     label(
       $("#play"),
       paused ? "Play motion" : "Pause motion",
@@ -421,6 +434,7 @@ export function mountSpace(stage, stars, push) {
     light(-1);
     clean = true;
     hover = -1;
+    skyInput.hover = null;
     mouseX = mouseY = 0;
     document.body.classList.add("looking");
     fit(true);
@@ -457,6 +471,7 @@ export function mountSpace(stage, stars, push) {
     current = index;
     targets.removeAttribute("data-trace");
     light(-1);
+    skyInput.hover = null;
     mouseX = mouseY = 0;
     if (clean) exitTelescope(false);
     stage.dataset.origin = location.hash === "#sky" ? "sky" : "index";
@@ -490,15 +505,26 @@ export function mountSpace(stage, stars, push) {
     "pointermove",
     (e) => {
       if (!w || !h || clean || paused || e.pointerType !== "mouse") return;
+      skyInput.hover = skyOpen() && !e.target.closest?.("a, button, header")
+        ? { x: e.clientX, y: e.clientY } : null;
       mouseX = Math.max(-1, Math.min(1, (2 * e.clientX) / w - 1));
       mouseY = Math.max(-1, Math.min(1, (2 * e.clientY) / h - 1));
     },
     { passive: true },
   );
+  // A click follows a completed tap. Scrolling and pinch gestures stay native.
+  on(window, "click", (e) => {
+    if (!skyOpen() || e.defaultPrevented || !e.detail || e.button ||
+      e.target.closest?.("a, button, header, input, select, textarea") ||
+      window.getSelection()?.toString()) return;
+    skyInput.trigger = { x: e.clientX, y: e.clientY };
+  });
   on(window, "blur", () => {
+    skyInput.hover = null;
     mouseX = mouseY = 0;
   });
   on(document.documentElement, "pointerleave", () => {
+    skyInput.hover = null;
     mouseX = mouseY = 0;
   });
   on(window, "keydown", (e) => {
@@ -553,6 +579,14 @@ export function mountSpace(stage, stars, push) {
     }
     refresh();
   });
+  if (window.IntersectionObserver) {
+    visibility = new IntersectionObserver(([entry]) => {
+      if (disposed || visible === entry.isIntersecting) return;
+      visible = entry.isIntersecting;
+      if (scene) refresh();
+    });
+    visibility.observe($("#space"));
+  }
   on(window, "resize", () => fit());
   if (window.ResizeObserver) {
     observer = new ResizeObserver(() => fit());
@@ -562,7 +596,7 @@ export function mountSpace(stage, stars, push) {
   // Wide views need only small silhouettes. Fetch the full texture on approach,
   // keeping the small one if the network drops during a flight.
   const downloaded = new Set();
-  const lightImages = compact.matches || navigator.deviceMemory <= 2;
+  const lightImages = compact.matches || budget.light;
   const prefix = lightImages ? "/space/mobile/" : "/space/";
   async function image(url, priority = "auto") {
     const img = new Image();
@@ -619,6 +653,7 @@ export function mountSpace(stage, stars, push) {
       disposed = true;
       abort();
       observer?.disconnect();
+      visibility?.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(suspendTimer);
       audio?.close().catch(() => {});

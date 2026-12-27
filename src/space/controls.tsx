@@ -165,3 +165,13 @@ export function Controls() {
     </>
   );
 }
+
+export function NameMode() {
+  return (
+    <select id="name-mode" aria-label="Name appearance" defaultValue="particles" hidden>
+      <option value="particles">Particles</option>
+      <option value="constellation">Constellation</option>
+      <option value="type">Crisp Type</option>
+    </select>
+  );
+}

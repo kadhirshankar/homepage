@@ -36,3 +36,46 @@ test("meteors have a quiet opening, varied paths and smooth fades", () => {
     assert.deepEqual(meteorAt(2.4, w, h), meteorAt(2.4, w, h));
   }
 });
+
+import { wave, echoField } from "../src/space/echo.mjs";
+
+test("light echoes expand, fade and stop", () => {
+  assert.equal(wave(-1, 400), null);
+  assert.equal(wave(0, 400).power, 0);
+  let last = 0;
+  for (let i = 1; i < 260; ++i) {
+    const { radius, power } = wave(i / 100, 400);
+    assert(radius > last && radius <= 400);
+    assert(power >= 0 && power <= 1);
+    last = radius;
+  }
+  assert(wave(2.59, 400).power < 0.001);
+  assert.equal(wave(2.6, 400), null);
+});
+
+test("a quiet sky allocates no extra canvas", () => {
+  const field = echoField(() => assert.fail("unexpected canvas"));
+  for (const input of [null, { hover: null, trigger: null }])
+    field.draw(null, null, null, input, 0.04, 800, 500);
+  assert.equal(field.light(0, 0), 0);
+});
+
+test("star impacts trace the letter edge and leave solid interiors alone", async () => {
+  const { outline } = await import("../src/space/signature.mjs");
+  const rgba = new Uint8ClampedArray(7 * 7 * 4);
+  for (let y = 1; y <= 5; y++)
+    for (let x = 1; x <= 5; x++) rgba[(7 * y + x) * 4 + 3] = 255;
+  assert.equal(outline(rgba, 7, 7).length, 16);
+  rgba[(7 * 3 + 3) * 4 + 3] = 0;
+  assert.equal(outline(rgba, 7, 7).length, 20);
+});
+
+test("letter particles repel, then settle after a delayed frame", async () => {
+  const { spring } = await import("../src/space/signature.mjs");
+  const dot = { x:50, y:45, dx:0, dy:0, vx:0, vy:0 };
+  spring(dot, 1, {x:42, y:45});
+  assert.ok(dot.dx > 0);
+  for (let i = 0; i < 75; i++) spring(dot, .017, {x:-500, y:-500});
+  assert.ok(Math.abs(dot.dx) < .01);
+  assert.equal(dot.dy, 0);
+});

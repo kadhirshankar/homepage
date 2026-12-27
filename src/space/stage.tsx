@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components";
 import { sections } from "./destinations.mjs";
-import { Controls } from "./controls";
+import { Controls, NameMode } from "./controls";
 import { mountSpace } from "./runtime.mjs";
 
 type Destination = { label: string; href: string };
@@ -64,6 +64,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
         <Link href="/" aria-label={name + " home"} id="brand">
           {initials}
         </Link>
+        <NameMode />
         <button
           type="button"
           id="menu"

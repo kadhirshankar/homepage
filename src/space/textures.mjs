@@ -27,3 +27,8 @@ export async function loadSky(layers, load) {
   );
   return Object.fromEntries(entries);
 }
+
+export function textureBudget(device) {
+  const light = device.deviceMemory <= 2 || device.hardwareConcurrency <= 2;
+  return { light, dpr: Math.min(light ? 1 : 2, device.dpr || 1) };
+}

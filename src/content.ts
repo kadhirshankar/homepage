@@ -11,11 +11,11 @@ export const profile = {
   ],
   email: "kadhirsh@gmail.com",
   about: [
-    "I grew up curious about computers. My dad was the one who got me thinking I could make a career out of building software.",
-    "I’m studying computer science and engineering at Ohio State, specializing in AI and minoring in economics. I expect to graduate in May 2027.",
-    "Over 15 months at Huntington National Bank, I went from building interfaces to working on AI document review. The part I still think about is how a system should behave when it’s unsure.",
-    "I also lead the builders group at Ohio State’s Blockchain Club. I like seeing an idea go from a conversation with friends to something we can actually try.",
-    "A good day outside of work involves a hard lift, pickup basketball and a long drive with Drake or Lil Baby on. I’ll go a few extra miles for good chicken.",
+    "My dad got me into software engineering. Now I study computer science and engineering at Ohio State, where I specialize in AI and minor in economics. I graduate in May 2027.",
+    "I spent 15 months at Huntington National Bank. I started with an investment calculator and ended up building a document review tool. The most interesting part was figuring out when the software should ask a person for a second look.",
+    "I lead the builders group at Ohio State’s Blockchain Club. Lately I’ve been thinking about a question that comes up every time a payment app freezes. Did the money actually move?",
+    "Outside of that, I lift, play pickup basketball and look for new places to eat with friends. Give me a good chicken spot and a long drive with Drake or Lil Baby on and I’m happy.",
+    "If you’re building something in AI or payments, or just want to trade ideas, I’d love to hear from you.",
   ],
 };
 
@@ -32,7 +32,7 @@ export const projects: Project[] = [
   {
     slug: "groundtruth",
     name: "GroundTruth",
-    summary: "An escrow program for buying land in Ohio",
+    summary: "Try the escrow simulation and see how I prevented a duplicate refund",
     tools: "Rust · Anchor · Solana Devnet",
     body: [
       "In one of our test closings, the buyer got their deposit back. The script running the closing crashed before it could record the refund.",
@@ -58,13 +58,13 @@ export const projects: Project[] = [
   {
     slug: "huntington",
     name: "Huntington",
-    summary: "From a React calculator to AI document review",
+    summary: "How I flagged uncertain AI predictions for a human reviewer",
     tools: "May 2025 – August 2026 · React · Java · Python · AWS",
     body: [
-      "I started at Huntington National Bank as a front-end intern. I helped rebuild an investment calculator in React that new engineers could use to learn the bank’s design system.",
-      "During my software engineering co-op, I helped move eight banking services from SOAP to REST using Java. For each one I compared the old and new responses to catch changes that could break a screen downstream.",
-      "My last summer focused on document classification. I built a Python prototype with Amazon Textract and Bedrock and tested it on more than 200 documents. The question that took the most thought was what to do with the ones the model couldn’t confidently classify.",
-      "I built a Streamlit review queue so someone could check those files. I also cached the extracted text. Reopening a file no longer meant waiting for Textract to read it again.",
+      "What should happen when a document classifier can’t tell what it’s looking at? That question shaped the review tool I built during my last summer at Huntington National Bank.",
+      "I tested a Python prototype on more than 200 documents. It used Amazon Bedrock to classify the extracted text. I built a Streamlit queue where a reviewer could check uncertain results.",
+      "When a reviewer reopened a file, the text hadn’t changed. I cached it so they could go straight back to the document without waiting for another extraction.",
+      "I’d spent the previous year on other parts of the bank’s software. I helped rebuild an investment calculator in React and move eight services from SOAP to REST in Java. I compared old and new responses to catch changes that could break a screen downstream.",
     ],
     links: [
       {
@@ -76,7 +76,7 @@ export const projects: Project[] = [
   {
     slug: "vitalsense",
     name: "VitalSense",
-    summary: "The iPhone app I use to track sleep and recovery",
+    summary: "How my iPhone app handles a missing day of health data",
     tools: "SwiftUI · Swift Charts · Google Health",
     body: [
       "I like training hard. The morning after a workout, I want to know how I slept and whether my resting heart rate looks unusual for me. I built VitalSense so I could check both on one screen.",
@@ -87,7 +87,7 @@ export const projects: Project[] = [
   {
     slug: "invoicebridge",
     name: "InvoiceBridge",
-    summary: "A prototype for getting paid before an invoice is due",
+    summary: "What a customer signature can prove about an invoice",
     tools: "React · TypeScript · Rust · Solana Devnet",
     body: [
       "A small business can finish a job today and wait a month for payment. At an Ohio State hackathon, I built a demo of what it would take for someone else to advance the money.",
@@ -104,6 +104,7 @@ export const projects: Project[] = [
     body: [
       "I wanted a place for my work and a few things I think about on long drives. I also wanted an excuse to build a telescope.",
       "The camera follows the position of each section on the page. When I first moved the planets to frame my name, the ocean world slipped out of sight before the rings appeared. I changed the path between them and tested the handoff across 312 screen sizes.",
+      "Tap an empty patch of sky on the homepage. The light travels through the same dust you see behind the planets. I reuse a small piece of the sky texture and change which parts catch the light as the wave passes.",
       "Zoom in on the sun and watch the loops along its edge. Each one is a bundle of curves whose ends stay at the surface while the middle lifts and twists. I use fewer curves when the sun is small enough to cover with a fingertip.",
       "Try turning the ringed planet in Telescope. The clouds slide under the shadow of the rings. I calculate the lighting once for each point on the sphere, then sample a different longitude as each cloud belt moves.",
       "The opening textures total less than 300 KB. Higher resolution images load on approach, and every project and essay works even if the sky never loads.",
