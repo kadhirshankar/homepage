@@ -1,0 +1,115 @@
+// Browser smoke checks against the Pages export and its portable counterpart.
+import { strict as assert } from "node:assert";
+import { readFileSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const origin = "http://127.0.0.1:4173";
+const home = origin + "/homepage/";
+const browser = await chromium.launch({ channel: "chrome" });
+const errors = [];
+mkdirSync("build/screens", {recursive:true});
+
+async function open(width, height, url = home, reduce = false) {
+  const page = await browser.newPage({
+    viewport: {width, height}, hasTouch:width < 600,
+    reducedMotion:reduce ? "reduce" : "no-preference",
+  });
+  page.setDefaultTimeout(10000);
+  page.on("pageerror", e => { errors.push(e.message); console.error(e.message); });
+  page.on("response", r => {
+    if (r.status() >= 400 && r.url().startsWith(origin)) errors.push(r.status()+" "+r.url());
+  });
+  await page.goto(url);
+  await page.waitForSelector("#stage[data-ready]");
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+async function command(p, query) {
+  await p.keyboard.press("Control+k");
+  const input = p.locator("#palette input");
+  await input.fill(query);
+  await p.locator("#option-0").waitFor();
+  await input.press("Enter");
+  await p.locator("#palette").waitFor({state:"hidden"});
+}
+async function capture(p, name) {
+  await p.screenshot({path:"build/screens/"+name+".png"});
+}
+
+try {
+  const files = new Set([...readFileSync("out/index.html","utf8")
+    .matchAll(/<script[^>]+src="\/homepage\/([^"]+\.js)"/g)].map(m => m[1]));
+  assert(files.size);
+  const scripts = [...files].map(f => readFileSync("out/"+f));
+  console.log("Initial script bytes", scripts.reduce((n,b)=>n+b.length,0),
+    "gzip", scripts.reduce((n,b)=>n+gzipSync(b).length,0));
+  const p = await open(1440, 900);
+  await p.context().grantPermissions(["clipboard-read","clipboard-write"], {origin});
+  await p.locator("#name-mode").selectOption("constellation");
+  await p.locator("h1").hover();
+  await p.locator("#name-mode").selectOption("type");
+  await p.waitForFunction(()=>document.querySelector("#stardust").width===0);
+  await p.locator("#name-mode").selectOption("particles");
+  await p.waitForTimeout(1550);
+  await capture(p, "opening");
+  await command(p, "jump philosophy");
+  await p.waitForSelector('#route-bar a[aria-current="step"][href="#eclipse"]');
+  await capture(p, "horizon");
+  await command(p,"black hole");
+  assert.equal(await p.locator("#stage").getAttribute("data-hole"),"quiet");
+  await command(p,"copy email");
+  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),
+    await p.locator('#contact a[href^="mailto:"]').evaluate(a=>a.href.slice(7)));
+  await command(p,"reduced motion");
+  await p.locator("body.stop").waitFor();
+  await command(p,"work");
+  await p.waitForURL(home+"work/");
+  await p.locator("#groundtruth summary").click();
+  await p.locator("#groundtruth [data-copy]").click();
+  await p.waitForFunction(()=>document.getElementById("confirmation").textContent==="Link copied");
+  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),home+"work/groundtruth/");
+  await capture(p,"work");
+  await command(p,"work escrow");
+  await p.waitForURL(home+"work/groundtruth/");
+  await p.getByText("Place hold",{exact:true}).click();
+  await p.getByText("Refund buyer",{exact:true}).click();
+  await p.getByText(/got all 25 test USDC back/).waitFor();
+  await command(p,"jump contact");
+  await p.waitForSelector('#route-bar a[aria-current="step"][href="#contact"]');
+  await p.close();
+  console.log("Keyboard, clipboard, case study and cross-route journey passed");
+
+  for (const [w,h] of [[320,568],[390,844],[768,1024],[844,390],[1024,768]]) {
+    const mobile = await open(w,h,home,w===320);
+    assert(await mobile.evaluate(()=>{
+      const children = [...document.querySelector("header").children].filter(el=>el.offsetWidth);
+      return document.body.scrollWidth <= innerWidth &&
+        children.every(el=>el.getBoundingClientRect().right<=innerWidth) &&
+        document.querySelector("#view-work").getBoundingClientRect().bottom <
+          document.querySelector("#advance").getBoundingClientRect().top;
+    }), "Header and controls at "+w);
+    if(w===320) assert(await mobile.locator("#name-mode").isHidden());
+    if(w===390) {
+      await mobile.locator("h1").tap();
+      await mobile.waitForTimeout(1100);
+      await capture(mobile,"phone");
+      await mobile.locator("#advance").tap();
+      await mobile.waitForFunction(()=>scrollY>=innerHeight-2);
+      await capture(mobile,"about");
+    }
+    await mobile.close();
+    console.log("Layout passed",w,h);
+  }
+  const file = await open(1280,800,pathToFileURL("build/Horizon.html").href);
+  await command(file,"jump philosophy");
+  await file.locator('#route-bar a[aria-current="step"][href="#eclipse"]').waitFor();
+  await command(file,"work escrow");
+  await file.locator(".closing").waitFor();
+  await file.close();
+  assert.deepEqual(errors,[]);
+  console.log("Standalone preview passed");
+} finally {
+  await browser.close();
+}

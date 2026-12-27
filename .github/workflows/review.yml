@@ -1,0 +1,52 @@
+name: Review portfolio
+on:
+  push:
+    branches: [feat/journey]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      STATIC_EXPORT: "1"
+      NEXT_PUBLIC_BASE_PATH: /homepage
+      SITE_URL: https://kadhirshankar.github.io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Prepare review tools
+        run: npm install --prefix "$RUNNER_TEMP/review" --no-audit --no-fund --ignore-scripts esbuild@0.25.12 playwright-core@1.56.1
+      - name: Build portable copy
+        run: NODE_PATH="$RUNNER_TEMP/review/node_modules" node scripts/preview.mjs
+      - name: Check navigation, mobile layouts and sharing
+        run: |
+          mkdir -p build/server
+          cp -R out build/server/homepage
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build/server > "$RUNNER_TEMP/preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 6 --retry-connrefused --silent http://127.0.0.1:4173/homepage/ > /dev/null
+          NODE_PATH="$RUNNER_TEMP/review/node_modules" node scripts/review.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: build/Horizon.html
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: Layouts
+          path: build/screens/
+          retention-days: 14
