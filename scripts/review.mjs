@@ -142,9 +142,10 @@ try {
     console.log("Layout passed",w,h);
   }
   const basic = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}});
-  await basic.goto(home);
+  basic.setDefaultTimeout(10000);
+  await basic.goto(home, {waitUntil:"networkidle"});
   await basic.locator("#view-work").click();
-  await basic.waitForURL(home+"work/");
+  await basic.waitForURL(home+"work/", {waitUntil:"networkidle"});
   await basic.locator("#groundtruth summary").click();
   await basic.locator("#groundtruth a[data-permalink]").click();
   await basic.waitForURL(home+"work/groundtruth/");

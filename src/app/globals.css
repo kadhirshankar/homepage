@@ -1193,7 +1193,7 @@ body.looking #space.dragging {
   @media (scripting: none) {
     #content {
       min-height: 100svh;
-      padding-block: max(86px, env(safe-area-inset-top) + 64px) 46px;
+      padding-block: max(122px, env(safe-area-inset-top) + 110px) 46px;
     }
   }
   #stage:not([data-ready]).map #chart {
@@ -1307,7 +1307,10 @@ article h1 { overflow-wrap: anywhere; }
 .inspection button { color: #cee2ff; }
 .inspection :is(button,a,summary):hover { text-decoration: underline; text-underline-offset: 4px; }
 .inspection .outbound { display: inline-flex; margin: 0; }
-@media (scripting: none) { [data-copy] { display:none; } }
+@media (scripting: none) {
+  [data-copy] { display: none; }
+  .fresh { animation: none; }
+}
 
 #commands { min-width: 44px; margin-left: auto; color: #d6e1f1; }
 #commands kbd { font: inherit; font-size: .79rem; letter-spacing: .04em; }
