@@ -1,80 +1,44 @@
-import { createLens, accretion } from "./corona.mjs";
-import { slots } from "./destinations.mjs";
+import { createLens, accretion, infall } from "./corona.mjs";
+import { slots } from "./camera.mjs";
 
 const tau = Math.PI * 2;
 
-// The far side of the disk appears above and below the shadow, while the
-// foreground filaments cross it. Paint the light once at full resolution.
-function eclipse(c, halo) {
-  c.rotate(-0.16);
-  halo(c, -0.19, 0, 2.27, "#ff8054", 0.44);
-  halo(c, 0, 0, 3.32, "#fc7c32", 0.38, 0.167);
-  halo(c, -0.54, 0, 2.41, "#ffd986", 0.3, 0.09);
-  c.beginPath();
-  c.arc(0, 0, 0.986, 0, tau);
-  c.fillStyle = "#01020a";
-  c.fill();
-  const light = c.createLinearGradient(-3.3, 0, 3.3, 0);
-  for (const [stop, color] of [[0, "#cb603300"], [0.22, "#ffb97f87"],
-    [0.33, "#ffe0aa"], [0.58, "#ffa45b98"], [0.76, "#f6733948"], [1, "#e34b1000"]])
-    light.addColorStop(stop, color);
-  c.globalCompositeOperation = "lighter";
-  c.strokeStyle = light;
-  for (let i = 0; i < 148; i++) {
-    const f = (i + 0.5) / 148;
-    const r = 0.989 + 0.63 * f ** 2;
-    const glow = (1 - f) ** 1.8 * (0.69 + 0.27 * Math.cos(1.7 * i));
-    c.lineWidth = 0.004 + f * 0.011;
-    c.globalAlpha = glow * 0.31;
-    c.beginPath();
-    c.ellipse(0, 0, r, r, 0, Math.PI, tau);
-    c.stroke();
-    c.globalAlpha = glow * 0.16;
-    c.beginPath();
-    c.ellipse(0, 0, r, 0.976 + f * 0.12, 0, 0, Math.PI);
-    c.stroke();
-    const width = 1.29 + f * 2.1;
-    c.globalAlpha = glow * 0.22;
-    c.beginPath();
-    c.ellipse(0, 0, width, (0.05 + 0.19 * f) * width, 0, 0, Math.PI);
-    c.stroke();
-  }
-  c.globalAlpha = 1;
-  halo(c, -1, 0, 0.48, "#ffaa55", 0.56);
-  halo(c, 0, 0.061, 3.28, "#ffdf9c", 0.92, 0.015);
-  halo(c, -0.5, 0.072, 2.69, "#fff1bd", 0.77, 0.006);
-}
-
 export function deepSpace(makeLayer, halo, images) {
   const bendSky = createLens(makeLayer);
-  let disk;
   function drawEclipse(c, pose, t, lens) {
-    const [x, y, radius, , opacity] = pose[slots.eclipse];
-    if (opacity < 0.001) return;
-    const extent = 3.68;
-    if (!disk) {
-      disk = makeLayer();
-      disk.width = 1728;
-      disk.height = 1008;
-      const g = disk.getContext("2d");
-      const density = disk.width / (extent * 2);
-      g.translate(disk.width / 2, disk.height / 2);
-      g.scale(density, density);
-      eclipse(g, halo);
-    }
-    const dx = radius * extent, dy = dx * disk.height / disk.width;
+    const [x, y, base, , opacity] = pose[slots.eclipse];
+    if (opacity < .001) return;
+    const { sky, box, tilt: [yaw, pitch], light, vivid, focus } = lens;
+    const energy = focus?.energy ?? 0;
+    const opening = pose[slots.sky][3] < .5;
+    const radius = base * (1 + .24 * energy);
+    const strength = vivid ? 1 : .45;
     c.save();
     c.globalAlpha = opacity;
-    const { sky, box, tilt: [yaw, pitch], light, vivid } = lens;
     if (radius > 14 && opacity > .1)
-      bendSky(c, sky, box, x, y, radius, light, t);
+      bendSky(c, sky, box, x, y, radius, light || opening, t);
     c.translate(x, y);
-    c.rotate(yaw);
-    c.scale(1, 1 + pitch * .32);
-    c.drawImage(disk, -dx, -dy, 2 * dx, 2 * dy);
-    c.rotate(-.16);
-    c.scale(radius, radius);
-    accretion(c, t, vivid ? 1 : .32, light);
+    // Keep the opening disk clear of the name even at maximum tilt.
+    const tilt = focus?.tilt ?? 0;
+    const angle = -.19 + yaw + tilt * (opening && tilt < 0 ? .19 : .48);
+    c.rotate(opening ? Math.max(-.4, Math.min(.33, angle)) : angle);
+    c.scale(radius, radius * (1 + pitch * .32));
+    halo(c, -.64, 0, 3.68, "#fe834c", (.23 + energy * .34) * strength, .57);
+    c.beginPath();
+    c.arc(0, 0, .994, 0, tau);
+    c.fillStyle = "#000004";
+    c.fill();
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = opacity * (vivid ? .91 : .57);
+    c.drawImage(images.disk, -4, -2, 8, 4);
+    const clock = t + (focus?.boost ?? 0);
+    if (energy > .01) {
+      infall(c, clock, radius, energy * strength, light);
+      const a = clock * .99;
+      halo(c, Math.cos(a), Math.sin(a), .38, "#ffbc75", .6 * energy * strength);
+      halo(c, -.94, .025, 3.4, "#ffdeba", .6 * energy * strength, .018);
+    }
+    accretion(c, clock, strength * (.72 + energy * .96), light || base < 110);
     c.restore();
   }
   function iceMoon(c, pose, t) {

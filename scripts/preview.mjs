@@ -1,12 +1,13 @@
 // Build a review copy with embedded textures. The real static export and
 // its Next.js router are used for deployment, never this standalone file.
+import { pages } from "../src/navigation.mjs";
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const { build } = createRequire(import.meta.url)("esbuild");
 const read = file => readFileSync(file, "utf8");
 const data = (file, type) => "data:" + type + ";base64," + readFileSync(file, "base64");
-const routes = ["", "about", "research", "work", "thoughts", "philosophy", "stars",
+const routes = [...pages.map(page => page.href.slice(1)),
   "work/[slug]", "thoughts/[slug]"];
 const imports = routes.map((route, i) =>
   'import Page' + i + ' from "@/app/' + (route ? route + "/" : "") + 'page";').join("\n");
@@ -38,6 +39,7 @@ const shims = {
   "next/navigation": `const router = { push(url) { location.hash = url; } };
     export const useRouter = () => router, usePathname = () => here();
     export function notFound() { location.hash = "/"; }`,
+  "@/app/essay": 'export const essay = {variable:"essay-font"}',
   "@/meta": "export function pageMeta(){return {}}",
 };
 
@@ -49,7 +51,7 @@ const bundled = await build({
   plugins: [{
     name:"portable",
     setup(api) {
-      api.onResolve({filter:/^(next\/(navigation|link)|@\/meta)$/},
+      api.onResolve({filter:/^(next\/(navigation|link)|@\/(meta|app\/essay))$/},
         args => ({path:args.path, namespace:"shim"}));
       api.onLoad({filter:/.*/, namespace:"shim"}, args =>
         ({contents:shims[args.path], loader:"tsx", resolveDir:process.cwd()}));
@@ -82,10 +84,10 @@ const fonts = ["", "-bold"].map((suffix, i) => {
 }).join("");
 const sprite = read("public/icons.svg").replace("<svg ", '<svg style="display:none" ');
 const code = bundled.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-const css = read("src/app/globals.css") + read("src/app/journey.css");
+const css = read("src/app/globals.css") + read("src/app/journey.css") + read("src/app/glass.css");
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kadhir Shankar</title><style>${fonts}html{font-family:dm,Arial,sans-serif}${css}</style>
+<title>Kadhir Shankar</title><style>${fonts}@font-face{font-family:Newsreader;src:url(${data("src/app/fonts/newsreader.woff2","font/woff2")});font-weight:200 800;font-display:swap}.essay-font{--essay:Newsreader,serif}html{font-family:dm,Arial,sans-serif}${css}</style>
 <body>${sprite}<div id="app" style="display:contents"></div><script>
 const textures = ${JSON.stringify(textures)};
 for(const key of ["wide","portrait","thumbs"]) document.body.style.setProperty("--"+key,"url("+textures["/space/"+key+".webp"]+")");

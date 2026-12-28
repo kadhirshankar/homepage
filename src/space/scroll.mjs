@@ -1,5 +1,5 @@
 import { route } from "../paths.mjs";
-import { chapters as itinerary } from "./destinations.mjs";
+import { chapters as itinerary } from "../navigation.mjs";
 import { cameraAt, panelOffset, progressAt, scrollAt } from "./journey.mjs";
 
 function plainClick(event) {

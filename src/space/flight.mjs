@@ -1,4 +1,4 @@
-import { slots, views } from "./destinations.mjs";
+import { slots, views } from "./camera.mjs";
 // Bodies use screen-space [x, y, radius, inclination, visibility].
 // The sky tuple describes the view into the star field, including the
 // vanishing point multiplied by depth so redirects stay continuous.
@@ -17,19 +17,19 @@ export function overview(w, h, portrait, telescope = false) {
   // Leave the optical center clear for the name and the direct work link.
   const layout = portrait
     ? [
-        [0.15, 0.728, 0.091],
-        [0.686, 0.23, 0.093],
-        [0.85, 0.735, 0.081],
-        [0.162, 0.286],
-        [0.354, 0.157],
+        [0.15, 0.739, 0.069],
+        [0.815, 0.258, 0.058],
+        [0.85, 0.745, 0.049],
+        [0.105, 0.284],
+        [0.661, 0.158],
         [0.47, 0.808],
       ]
     : [
-        [0.174, 0.727, 0.051],
-        h <= 520 ? [0.786, 0.24, 0.042] : [0.786, 0.264, 0.056],
-        [0.816, 0.726, 0.044],
-        [0.172, 0.273],
-        [0.449, 0.194],
+        [0.142, 0.751, 0.032],
+        [0.85, 0.272, 0.031],
+        [0.798, 0.721, 0.024],
+        [0.124, 0.28],
+        [0.676, 0.202],
         [0.585, 0.793],
       ];
   if (telescope) {
@@ -82,14 +82,24 @@ export function framing(view, w, h, portrait) {
     pose[slot] = [
       w * (portrait ? 0.56 : eclipse ? 0.74 : 0.79),
       h * (portrait ? 0.234 : 0.51),
-      radius * (eclipse ? 0.62 : 1), 0, 1,
+      radius * (eclipse ? 0.70 : 1), 0, 1,
     ];
     pose[slots.sky] = eclipse ? [0.14, -0.24, 1.24, 1.15, 0] : [-0.18, 0.22, 1.2, 1.06, 0];
     return pose;
   }
   const scope = view >= 7;
   const pose = overview(w, h, portrait, scope);
-  if (view === -1 || view === 7) return pose;
+  if (view === views.arrival) {
+    // Reserve the center for selectable type. Telescope retains its six
+    // independent landmarks, with no extra target in the picking array.
+    const short = h <= 525;
+    const r = portrait ? Math.min(w * .116, h * .058)
+      : Math.min(w * .086, h * (short ? .061 : h < 730 ? .079 : .09));
+    const x = portrait ? .37 : short ? .223 : .393;
+    pose[slots.eclipse] = [w * x, h * (portrait || short ? .221 : .228), r, 0, 1];
+    return pose;
+  }
+  if (view === 7) return pose;
   const id = scope ? view - 8 : view;
   const constellation = id === 3;
   const selected = id < 3 ? id : id - 1;

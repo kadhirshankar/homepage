@@ -54,7 +54,9 @@ function spicules(makeLayer) {
 export function corona(makeLayer, halo) {
   let fringe;
   return (c, r, t, active) => {
-    fringe ??= spicules(makeLayer);
+    // Subpixel solar hairs are only resolved on approach.
+    const resolved = r > 42;
+    if (resolved) fringe ??= spicules(makeLayer);
     c.save();
     const alpha = c.globalAlpha;
     c.globalCompositeOperation = "lighter";
@@ -67,7 +69,7 @@ export function corona(makeLayer, halo) {
     light.addColorStop(1, "#ff240000");
     c.fillStyle = light;
     c.fillRect(-2.25 * r, -2.25 * r, 4.5 * r, 4.5 * r);
-    for (const speed of [0.036, -0.017]) {
+    if (resolved) for (const speed of [0.036, -0.017]) {
       c.save();
       c.rotate(t * speed);
       const span = 1.28 * r;
@@ -167,6 +169,25 @@ export function createLens(makeLayer) {
   };
 }
 
+// Pinpoints shear into small arcs as they approach the rim. Keep their
+// paths outside the shadow and tie their lifetime to the scene clock.
+export function infall(c, clock, radius, energy, small) {
+  const alpha = c.globalAlpha * energy;
+  c.lineCap = "round";
+  for (let i = 0; i < (small ? 58 : 124); ++i) {
+    const u = (i * .618034 + clock * (.042 + (i % 5) * .008)) % 1;
+    const r = 1.008 + 1.47 * (1 - u * u);
+    const a = 4.49 * i + u * (1 + 3.4 * u * u);
+    const light = Math.sin(u * Math.PI) ** .8;
+    c.globalAlpha = alpha * light * (.48 + .37 * Math.sin(9 * i));
+    c.strokeStyle = u < .4 ? "#b4caff" : "#ffd6a6";
+    c.lineWidth = (.66 + .38 * (i % 3)) / radius;
+    c.beginPath();
+    c.arc(0, 0, r, a, a + .006 + .092 * u ** 4);
+    c.stroke();
+  }
+}
+
 export function accretion(c, t, strength, small) {
   const tau = 2 * Math.PI;
   const alpha = c.globalAlpha * strength;
@@ -176,16 +197,18 @@ export function accretion(c, t, strength, small) {
     const f = (i * .61803399) % 1;
     const r = 1.12 + 2.05 * f ** 2;
     const {angle, light} = orbitLight(r, i * 4.21, t);
-    const arc = .065 + .45 * ((i * .413) % 1);
-    c.lineWidth = .002 + .009 * (i % 7) / 6;
+    const arc = .045 + .27 * ((i * .413) % 1);
+    c.lineWidth = .002 + .005 * (i % 7) / 6;
     c.strokeStyle = light > .42 ? "#fff3cf" : "#ff8648";
-    c.globalAlpha = alpha * (.06 + .49 * light) * (1 - f ** 3);
+    c.globalAlpha = Math.min(1, alpha * (.12 + .5 * light) * (1 - f ** 3));
     c.beginPath();
     for (let j = 0; j <= 10; ++j) {
       const a = angle + j * arc / 10, s = Math.sin(a);
+      // Bend the far side into the same arc as the baked emission map.
       const k = Math.max(0, -s);
-      c.lineTo(Math.cos(a) * (r - k*k * (r - 1) * .34),
-        s * (.09 * r + k * (1.01 + f * .14 - .09*r)));
+      const bend = 1 + f * .17;
+      c.lineTo(Math.cos(a) * (r - Math.sqrt(k) * (r - bend)),
+        s * (.079 * r + k * (bend - .079 * r)));
     }
     c.stroke();
     if (Math.sin(angle) < 0) {
@@ -197,7 +220,7 @@ export function accretion(c, t, strength, small) {
   }
   for (let i = 0; i < 24; i++) {
     const a = i * tau / 24 + t * .28;
-    c.globalAlpha = alpha * (.45 + .24*Math.sin(a*3-t) - .17*Math.cos(a));
+    c.globalAlpha = Math.min(1, alpha * (.45 + .24*Math.sin(a*3-t) - .17*Math.cos(a)));
     c.strokeStyle = "#ffe6be";
     c.lineWidth = .009;
     c.beginPath();

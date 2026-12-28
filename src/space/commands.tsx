@@ -3,15 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { notes, profile, projects } from "@/content";
-import { sections } from "./destinations.mjs";
+import { pages, stops } from "../navigation.mjs";
 
 type Command = { label: string; category: string; keywords?: string; run: () => void };
-const pages = [
-  {label:"Home", href:"/"},
-  ...sections,
-  {label:"Star map", href:"/stars"},
-];
-const chapters = [...sections, {id:"contact", label:"Contact"}];
+const chapters = stops.slice(1);
 
 function dismiss() {
   document.querySelector<HTMLDialogElement>("#palette")?.close();
@@ -149,7 +144,7 @@ export function Commands() {
   }
   return (
     <>
-      <dialog id="palette" ref={box} aria-label="Commands"
+      <dialog data-glass="2" id="palette" ref={box} aria-label="Commands"
         onClose={event => {
           // A queued close event can arrive after the palette reopens.
           if (!event.currentTarget.open) show(false);

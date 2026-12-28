@@ -1,4 +1,5 @@
-import { chapterViews, chapters, slots } from "./destinations.mjs";
+import { chapterWorlds } from "./destinations.mjs";
+import { slots, views } from "./camera.mjs";
 import { framing, project } from "./flight.mjs";
 
 const unit = (n) => Math.min(1, Math.max(0, n));
@@ -42,8 +43,10 @@ export function panelOffset(y, stop, screen, above, below) {
 
 // All sampling is reversible. The camera holds at the ends of each leg
 // while the copy settles. project() already handles easing and scale.
-export function journeyPath(width, height, compact) {
-  const poses = chapterViews.map((view) => framing(view, width, height, compact));
+export function journeyPath(width, height, compact, worlds = chapterWorlds) {
+  const poses = worlds.map((world) => framing(views[world], width, height, compact));
+  // Contact reuses the wide camera without repeating the opening eclipse.
+  if (worlds.at(-1) === "contact") poses.at(-1)[slots.eclipse][4] = 0;
   // Gather the small worlds above the final card on a phone.
   if (compact) {
     const wide = poses.at(-1);
@@ -58,7 +61,12 @@ export function journeyPath(width, height, compact) {
   const legs = poses.slice(1).map((target, i) => {
     const start = poses[i].slice();
     const end = target.slice();
-    if (chapters[i] === "earth") {
+    const out = slots[worlds[i]], incoming = slots[worlds[i + 1]];
+    if (worlds[i] === worlds[i + 1]) return [start, end];
+    if (worlds[i] === "arrival" && incoming !== slots.eclipse) {
+      const [x, , r] = start[slots.eclipse];
+      end[slots.eclipse] = [x + width * .08, -height * .26, r * 1.32, 0, 0];
+    } else if (out === slots.earth && incoming === slots.saturn) {
       // Use the visible horizon as the outgoing reference. The planets'
       // bearings in the overview can be far apart on an ultrawide screen.
       const [, , radius, tilt] = target[slots.saturn];
@@ -68,10 +76,9 @@ export function journeyPath(width, height, compact) {
       end[slots.earth] = [
         width * 0.12, height * 1.28, Math.min(width, height) * 0.145, 0, 0,
       ];
-    } else if (i > 1) {
+    } else if (out !== undefined) {
       // Separate the silhouettes during the pass. Both trajectories are
       // functions of the same position, so reversing a swipe retraces it.
-      const out = slots[chapters[i]], incoming = slots[chapters[i + 1]];
       const [x, y, r, tilt] = start[out];
       end[out] = [x + width * 0.38, y - height * 0.52, r * 0.58, tilt, 0];
       if (incoming !== undefined) {
@@ -84,7 +91,7 @@ export function journeyPath(width, height, compact) {
   return (progress) => {
     const p = Math.max(0, Math.min(legs.length, progress));
     const i = Math.floor(p);
-    if (p <= i + 0.1) return poses[i];
+    if (p <= i + 0.1 || worlds[i] === worlds[i + 1]) return poses[i];
     if (p >= i + 0.9) return poses[i + 1];
     return project(...legs[i], (p - i - 0.1) / 0.8);
   };

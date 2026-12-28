@@ -6,6 +6,7 @@ import { siteUrl } from "@/meta";
 import { Stage } from "@/space/stage";
 import "./globals.css";
 import "./journey.css";
+import "./glass.css";
 
 const dmSans = localFont({
   src: [

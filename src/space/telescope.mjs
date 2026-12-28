@@ -1,5 +1,5 @@
 import { base } from "../paths.mjs";
-import { views } from "./destinations.mjs";
+import { scopeTargets, views } from "./destinations.mjs";
 import { inclination } from "./sphere.mjs";
 import { glyph } from "./events.mjs";
 // Camera math shared by the homepage and the optional transparent embed.
@@ -41,8 +41,8 @@ export function Telescope(options) {
     lens = $("reset");
   const buttons = Array.from(panel.querySelectorAll(".view"));
   const cam = { scale: 1, px: 0, py: 0, turn: 0 };
-  const routes = ["stars", "about", "work", "thoughts", "stars", "research"];
-  const labels = ["Star map", "About", "Work", "Thoughts", "Star map", "Research"];
+  const routes = scopeTargets.map(target => target.href.slice(1));
+  const labels = scopeTargets.map(target => target.label);
   const pointers = new Map();
   let index = 0,
     visible = false,

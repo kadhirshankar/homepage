@@ -30,9 +30,9 @@ export function Cosmos(surface, makeLayer, imgs) {
   const drawPortal = createPortal(imgs);
   const drawWorlds = deepSpace(makeLayer, halo, imgs);
   const aurora = polarLights(makeLayer);
-  const gas = planet(makeLayer, imgs.gas, true);
+  const cloudsPreview = imgs.gas, sunPreview = imgs.rust;
+  let gas, sun;
   const plasma = corona(makeLayer, halo);
-  const sun = planet(makeLayer, imgs.rust, false);
   let fadingPortal,
     remaining = 0;
   const pi = Math.PI,
@@ -121,9 +121,24 @@ export function Cosmos(surface, makeLayer, imgs) {
     sky.height = skyHeight * ratio;
     const c = sky.getContext("2d");
     c.scale(ratio, ratio);
-    c.globalAlpha = hand ? 0.76 : 0.82;
-    if (imgs.nebula) c.drawImage(imgs.nebula, 0, 0, skyWidth, skyHeight);
-    c.globalAlpha = 1;
+    // Frame the dust lanes below the lettering. Grade the sky once, before
+    // adding the pinpoints so the darkest parts keep their stellar detail.
+    c.save();
+    c.translate(0, skyHeight);
+    c.scale(1, -1);
+    if (imgs.nebula) {
+      c.globalAlpha = hand ? .5 : .48;
+      c.drawImage(imgs.nebula, -skyWidth * .1, -skyHeight * .19, skyWidth * 1.28, skyHeight * 1.22);
+    }
+    c.restore();
+    const shade = c.createLinearGradient(0, 0, 0, skyHeight);
+    shade.addColorStop(0, "#0101056b");
+    shade.addColorStop(.33, "#01010525");
+    shade.addColorStop(.5, "#01010598");
+    shade.addColorStop(.79, "#0101050d");
+    shade.addColorStop(1, "#01010575");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, skyWidth, skyHeight);
     seed = 82402;
     let count = Math.min(79000, Math.round(skyWidth * skyHeight * 0.022));
     for (let i = 0; i < count; i++) {
@@ -131,14 +146,14 @@ export function Cosmos(surface, makeLayer, imgs) {
         b = random(),
         x = a * skyWidth,
         y = b * skyHeight,
-        d = Math.exp(-Math.abs(b - 0.75 + 0.59 * a) * 12);
-      if (random() > 0.22 + 0.65 * d) continue;
+        d = Math.exp(-Math.abs(b - 0.4 - 0.56 * a) * 12);
+      if (random() > 0.28 + 0.56 * d) continue;
       const m = random() ** 8,
         rad = (0.19 + 0.61 * m) * (hand ? 0.93 : 1),
         clr =
           random() < 0.13 ? "#ffdac1" : random() < 0.4 ? "#a5bcff" : "#e6f6ff";
       c.globalAlpha =
-        (0.103 + random() * 0.74) * (0.6 + m * 0.44) * (0.88 + 0.12 * a);
+        (0.14 + random() * 0.83) * (0.6 + m * 0.44) * (0.88 + 0.12 * a);
       dot(c, x, y, rad, clr);
       if (m > 0.84) {
         halo(c, x, y, 3.8, clr, 0.28);
@@ -156,14 +171,17 @@ export function Cosmos(surface, makeLayer, imgs) {
     c.globalCompositeOperation = "destination-out";
     c.fillStyle = wash;
     c.fillRect(0, 0, skyWidth, skyHeight);
+    c.globalCompositeOperation = "destination-over";
+    c.fillStyle = "#020308";
+    c.fillRect(0, 0, skyWidth, skyHeight);
     c.globalCompositeOperation = "source-over";
     for (let i = 0; i < 52000; i++) {
       const x = random(),
         y = random(),
         g = Math.abs(
           y -
-            0.75 +
-            0.59 * x +
+            0.4 -
+            0.56 * x +
             0.032 * sin(x * 12) +
             0.017 * cos(x * 22),
         );
@@ -341,7 +359,6 @@ export function Cosmos(surface, makeLayer, imgs) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     space();
     populateDepth();
-    makeSun();
     route.size(w, h, hand, preserve);
     lastView = undefined;
   }
@@ -356,6 +373,7 @@ export function Cosmos(surface, makeLayer, imgs) {
     input,
     vivid = true,
     light = false,
+    focus = null,
   ) {
     const c = ctx;
     const transitionTime = Math.min(0.22, dt);
@@ -454,7 +472,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.restore();
     }
     drawWorlds(c, positions, t, {
-      sky, box: skyBox, tilt: horizonTilt(ux, uy), light: light || hand, vivid,
+      sky, box: skyBox, tilt: horizonTilt(ux, uy), light: light || hand, vivid, focus,
     });
     const [e, a, m] = positions;
     const pixels = ratio * 2 * (camera?.scale ?? 1);
@@ -471,6 +489,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       c.translate(m[0], m[1]);
       const r = m[2];
       plasma(c, r, t, active === 2);
+      sun ??= planet(makeLayer, sunPreview, false);
       const photosphere = sun(imgs.rust, -0.029 * t + rotation, r * pixels, animate, t);
       c.drawImage(photosphere, -r, -r, r * 2, r * 2);
       c.globalCompositeOperation = "lighter";
@@ -514,6 +533,7 @@ export function Cosmos(surface, makeLayer, imgs) {
         }
       }
       drawMoons(false);
+      gas ??= planet(makeLayer, cloudsPreview, true);
       const clouds = gas(imgs.gas, -0.027 * t + rotation, r * pixels, animate, t);
       c.drawImage(clouds, -r, -r, 2 * r, 2 * r);
       // The lit limb sits beneath the front half of the rings.
@@ -562,7 +582,8 @@ export function Cosmos(surface, makeLayer, imgs) {
       );
       iceBelt(c, r, t, false, imgs.moon, Math.min(w, h));
       c.drawImage(imgs.horizon, -r * 1.17, -r * 1.17, 2.34 * r, 2.34 * r);
-      aurora(c, r, t, active === 0);
+      // Do not build two 1440px light curtains for a thumbnail.
+      if (r > 48) aurora(c, r, t, active === 0);
       iceBelt(c, r, t, true, imgs.moon, Math.min(w, h));
       let sx = r * sin(SUN_ANGLE),
         sy = -r * cos(SUN_ANGLE),
@@ -571,6 +592,7 @@ export function Cosmos(surface, makeLayer, imgs) {
       if (active === 0) halo(c, sx, sy, 440 * b, "#f19a74", 0.3);
       c.globalCompositeOperation = "lighter";
       c.globalAlpha = e[4] * (0.84 + sin(t * 0.26) * 0.044);
+      if (lens.width !== 1100) makeSun();
       c.drawImage(lens, sx - 550 * b, sy - 350 * b, 1100 * b, 700 * b);
       c.restore();
     }

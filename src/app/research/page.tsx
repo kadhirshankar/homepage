@@ -1,4 +1,5 @@
 import { Article, Icon, Inspection } from "@/components";
+import { essay } from "@/app/essay";
 import { pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
@@ -9,7 +10,7 @@ export const metadata = pageMeta(
 
 export default function Research() {
   return (
-    <Article title="Research" label="Space · December 20, 2026">
+    <Article essayFont={essay.variable} title="Research" label="Space · December 20, 2026">
       <h2>If getting to orbit gets cheaper, who benefits most?</h2>
       <p>
         I’d start on the ground. Say you manage a thousand acres and have time
