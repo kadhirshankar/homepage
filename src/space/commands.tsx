@@ -149,7 +149,11 @@ export function Commands() {
   }
   return (
     <>
-      <dialog id="palette" ref={box} aria-label="Commands" onClose={()=>show(false)}
+      <dialog id="palette" ref={box} aria-label="Commands"
+        onClose={event => {
+          // A queued close event can arrive after the palette reopens.
+          if (!event.currentTarget.open) show(false);
+        }}
         onClick={e=>{if (e.target === box.current) dismiss();}}>
         <div>
           <div className="search-row">
