@@ -2,8 +2,10 @@
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Glass, GlassOptics } from "@/glass";
 import { Icon } from "@/components";
-import { sections } from "./destinations.mjs";
+import { sections, routes, routeKey } from "../navigation.mjs";
+import { cameraForPath, planets } from "./destinations.mjs";
 import { Commands } from "./commands";
 import { Controls, NameMode } from "./controls";
 import { mountSpace } from "./runtime.mjs";
@@ -16,26 +18,14 @@ type Props = {
   links: Destination[];
   stars: Destination[];
 };
-const planets = sections.filter((s) => s.view < 3).sort((a, b) => a.view - b.view);
-
 export function Stage({ children, name, initials, stars, links }: Props) {
   const path = usePathname().replace(/\/+$/, "") || "/";
   const router = useRouter();
   const stage = useRef<HTMLElement>(null);
   const runtime = useRef<ReturnType<typeof mountSpace> | null>(null);
-  const home = path === "/",
-    map = path === "/stars";
-  const index = stars.findIndex((s) => s.href === path);
-  const planet = sections.find(
-    (p) => p.href === path || path.startsWith(p.href + "/"),
-  );
-  const camera = home
-    ? -1
-    : map
-      ? 3
-      : index >= 0
-        ? index + 4
-        : planet?.view ?? 2;
+  const home = path === routes.home.href,
+    map = path === routes.stars.href;
+  const camera = cameraForPath(path, stars);
 
   useLayoutEffect(() => {
     const instance = mountSpace(stage.current!, stars, (url: string) =>
@@ -54,19 +44,21 @@ export function Stage({ children, name, initials, stars, links }: Props) {
   return (
     <main
       id="stage"
+      data-section={routeKey(path)}
       className={home ? "home" : map ? "map" : "reading"}
       ref={stage}
     >
+      <GlassOptics />
       <canvas id="space" aria-hidden="true" />
       <div className="mask" />
       <div className="veil" />
-      {home && <a href="#earth" className="skip">Skip to introduction</a>}
+      {home && <a href={"#" + sections[0].id} className="skip">Skip to introduction</a>}
       <header>
-        <Link href="/" aria-label={name + " home"} id="brand">
+        <Link href="/" aria-label={initials + " · " + name + " home"} id="brand">
           {initials}
         </Link>
         <NameMode />
-        <button type="button" id="commands" aria-label="Search and commands" aria-keyshortcuts="Meta+k Control+k" hidden>
+        <button type="button" data-glass="3" id="commands" aria-label="Search and commands" aria-keyshortcuts="Meta+k Control+k" hidden>
           <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
           </svg>
@@ -74,13 +66,13 @@ export function Stage({ children, name, initials, stars, links }: Props) {
         </button>
         <button
           type="button"
-          id="menu"
+          data-glass="3" id="menu"
           aria-controls="sections"
           aria-expanded="false"
         >
           Menu
         </button>
-        <nav id="sections" aria-label="Sections">
+        <Glass as="nav" tier={2} id="sections" aria-label="Sections">
           {sections.map((p) => (
             <Link
               key={p.href}
@@ -102,7 +94,7 @@ export function Stage({ children, name, initials, stars, links }: Props) {
               <Icon name="ArrowUpRight" />
             </a>
           ))}
-        </nav>
+        </Glass>
       </header>
       {children}
       <div
@@ -125,6 +117,18 @@ export function Stage({ children, name, initials, stars, links }: Props) {
           </Link>
         ))}
       </div>
+      <span id="horizon-help" hidden>
+        Drag horizontally or use the left and right arrows to tilt the disk. Escape resets the view.
+      </span>
+      <button
+        type="button"
+        id="horizon"
+        aria-label="Magnify black hole"
+        aria-describedby="horizon-help"
+        aria-pressed="false"
+        title="Magnify black hole · Drag to tilt"
+        hidden
+      />
       <Controls />
       <Commands />
     </main>

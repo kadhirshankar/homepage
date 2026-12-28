@@ -1,6 +1,8 @@
 import { RouteBar } from "@/space/route-bar";
+import { Glass } from "@/glass";
 import { Icon } from "@/components";
-import { sections } from "@/space/destinations.mjs";
+import { bearing, sections, stops } from "@/navigation.mjs";
+import { availability, contactTitle, identity, previews } from "@/content/home";
 import Link from "next/link";
 import { profile } from "@/content";
 import { pageMeta } from "@/meta";
@@ -10,29 +12,6 @@ export const metadata = pageMeta(
   profile.name,
   "Kadhir Shankar studies computer science and engineering at Ohio State. Explore his software projects and writing on AI, markets and everyday life.",
 );
-
-const previews: Record<string, [string, string]> = {
-  earth: [
-    "I study computer science at Ohio State and lead the builders group in our blockchain club. After class, I play pickup.",
-    "More about me",
-  ],
-  saturn: [
-    "I built an escrow program for land purchases. A crash during a test left me with a question. Had the refund gone through?",
-    "Explore projects",
-  ],
-  neptune: [
-    "Who benefits when it gets cheaper to reach orbit? I started with a farmer deciding which field to check before dark.",
-    "Read the research",
-  ],
-  mars: [
-    "Sometimes I want the drive home to take ten minutes longer. I wish I could tell my maps app that.",
-    "Browse thoughts",
-  ],
-  eclipse: [
-    "If I had complete control of my time, what would I do on an ordinary Tuesday?",
-    "Read the reflection",
-  ],
-};
 
 export default function Home() {
   const [first, ...rest] = profile.name.split(" ");
@@ -47,27 +26,27 @@ export default function Home() {
               </h1>
               <canvas aria-hidden="true" id="stardust" />
             </div>
-            <div className="identity">I build AI tools and payment systems.</div>
-            <Link href="/work" id="view-work" className="view-work">
+            <div className="identity">{identity}</div>
+            <Link href="/work" data-glass="3" id="view-work" className="view-work">
               View work <Icon name="ArrowUpRight" />
             </Link>
           </div>
         </div>
-        {sections.map(({ id, label, href }, index) => (
+        {sections.map(({ id, key, label, href }, index) => (
           <section
             key={id}
             className="chapter"
             id={id}
             aria-labelledby={id + "-title"}
           >
-            <div className="introduction">
-              <div className="bearing" aria-hidden="true">0{index + 1} / 06</div>
+            <Glass tier={1} className="introduction">
+              <div className="bearing" aria-hidden="true">{bearing(index + 1)}</div>
               <h2 tabIndex={-1} id={id + "-title"}>
                 {label}
               </h2>
-              <p>{previews[id][0]}</p>
+              <p>{previews[key][0]}</p>
               <Link href={href} id={id + "-link"}>
-                {previews[id][1]}
+                {previews[key][1]}
                 <svg
                   width="16"
                   height="16"
@@ -84,14 +63,14 @@ export default function Home() {
                   />
                 </svg>
               </Link>
-            </div>
+            </Glass>
           </section>
         ))}
         <section className="chapter" id="contact" aria-labelledby="contact-title">
-          <div className="introduction">
-            <div className="bearing" aria-hidden="true">06 / 06</div>
-            <h2 tabIndex={-1} id="contact-title">Let’s talk.</h2>
-            <p>I’m open to software roles and collaborations, especially in AI and payments.</p>
+          <Glass tier={1} className="introduction">
+            <div className="bearing" aria-hidden="true">{bearing(stops.length - 1)}</div>
+            <h2 tabIndex={-1} id="contact-title">{contactTitle}</h2>
+            <p>{availability}</p>
             <div className="outbound">
               {[{ label: "Email", href: "mailto:" + profile.email }, ...profile.links].map(
                 ({ label, href }) => (
@@ -101,11 +80,11 @@ export default function Home() {
                 ),
               )}
             </div>
-          </div>
+          </Glass>
         </section>
       </div>
       <RouteBar />
-      <a id="advance" href="#earth" aria-label="Continue to About">
+      <a id="advance" href={"#" + sections[0].id} aria-label={"Continue to " + sections[0].label}>
         <svg
           width="22"
           height="22"

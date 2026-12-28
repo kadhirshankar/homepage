@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Article, NextPage } from "@/components";
 import { notes } from "@/content";
+import { essay } from "@/app/essay";
 import { pageMeta } from "@/meta";
 
 export function generateStaticParams() {
@@ -18,7 +19,7 @@ export default async function Thought(props: PageProps<"/thoughts/[slug]">) {
   const note = await findNote(props);
   const next = notes[(notes.indexOf(note) + 1) % notes.length];
   return (
-    <Article title={note.title} section="Thoughts" label={note.topic}>
+    <Article essayFont={essay.variable} title={note.title} section="Thoughts" label={note.topic}>
       {note.body.map((line) => (
         <p key={line}>{line}</p>
       ))}

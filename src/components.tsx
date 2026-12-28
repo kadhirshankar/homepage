@@ -1,3 +1,4 @@
+import { Glass } from "./glass";
 import { base } from "./paths.mjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -25,15 +26,17 @@ export function Article({
   title,
   section,
   label,
+  essayFont,
 }: {
   children: ReactNode;
   title: string;
   section?: "Work" | "Thoughts";
   label?: string;
+  essayFont?: string;
 }) {
   return (
-    <div id="content">
-      <article className={section ? "idea fresh" : "fresh"}>
+    <div id="content" className={essayFont}>
+      <Glass as="article" tier={2} data-essay={essayFont ? "" : undefined} className={section ? "idea fresh" : "fresh"}>
         {section === "Thoughts" ? (
           <>
             <Link href="/thoughts" className="return to-index">
@@ -51,7 +54,7 @@ export function Article({
         <h1 tabIndex={-1}>{title}</h1>
         {label && <div className="byline bearing">{label}</div>}
         {children}
-      </article>
+      </Glass>
     </div>
   );
 }

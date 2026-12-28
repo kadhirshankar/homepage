@@ -1,4 +1,5 @@
 import { Article } from "@/components";
+import { essay } from "@/app/essay";
 import { pageMeta } from "@/meta";
 
 export const metadata = pageMeta(
@@ -9,7 +10,7 @@ export const metadata = pageMeta(
 
 export default function Philosophy() {
   return (
-    <Article title="Philosophy">
+    <Article essayFont={essay.variable} title="Philosophy">
       <h2>What would I do with a free Tuesday?</h2>
       <p>
         When I picture financial freedom, the first thing I think about is

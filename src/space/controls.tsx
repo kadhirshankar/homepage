@@ -3,7 +3,7 @@ import { Icon } from "@/components";
 export function Controls() {
   return (
     <>
-      <div className="tools" role="group" aria-label="Scene controls" hidden>
+      <div data-glass="2" className="tools" role="group" aria-label="Scene controls" hidden>
         <button
           id="sound"
           type="button"

@@ -2,6 +2,7 @@
 export function openingTextures(compact, light = compact) {
   return {
     nebula: compact ? "sky/portrait" : "sky/nebula",
+    disk: "sky/disk",
     rust: "sky/rust",
     moon: light ? "mobile/moon" : "moon",
     gas: "sky/gas",

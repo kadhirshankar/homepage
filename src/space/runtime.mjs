@@ -1,6 +1,9 @@
+import { horizonControl } from "./horizon.mjs";
+import { slots } from "./camera.mjs";
+import { connectGlass } from "./glass.mjs";
 import { signature } from "./signature.mjs";
 import { base, route } from "../paths.mjs";
-import { chapterViews, telescopeView, views } from "./destinations.mjs";
+import { chapterViews, detailWindows, telescopeView, views } from "./destinations.mjs";
 import { loadSky, openingTextures, textureBudget } from "./textures.mjs";
 import { journeyPath } from "./journey.mjs";
 import { connectScroll } from "./scroll.mjs";
@@ -45,7 +48,8 @@ export function mountSpace(stage, stars, push) {
     clock = 0,
     frame = 0,
     mouseX = 0,
-    mouseY = 0;
+    mouseY = 0,
+    lastPointer = -Infinity;
   const skyInput = { hover: null, trigger: null };
   const skyOpen = () => !!scene && !clean && !paused && current === -1 && journey.progress < 0.2;
   const drawSignature = signature(stage, on, skyOpen);
@@ -53,6 +57,7 @@ export function mountSpace(stage, stars, push) {
     deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
     dpr: window.devicePixelRatio,
   });
+  const glass = connectGlass(stage, on, budget.light);
   let visible = true, visibility;
   let density = budget.dpr,
     sample = 0,
@@ -71,6 +76,12 @@ export function mountSpace(stage, stars, push) {
     },
     () => paused,
   );
+  const horizon = horizonControl($("#horizon"), on, () => {
+    if (paused) {
+      dirty = true;
+      if (!frame) frame = requestAnimationFrame(run);
+    }
+  });
   const telescope = Telescope({
     canvas: $("#space"),
     paused: () => paused,
@@ -331,13 +342,18 @@ export function mountSpace(stage, stars, push) {
         heldProgress = undefined;
       const still = heldProgress ?? Math.round(p);
       scene.seek(sampleJourney(paused ? still : p));
-      if (p > 0.38 && p < 2.9) enhance("gas");
-      if (p > 1.8 && p < 4) enhance("ice");
-      if (p > 2.95 && p < 5) enhance("rust");
+      if (chapterViews[Math.round(p)] === views.eclipse) enhance("disk");
+      for (const { asset, from, to } of detailWindows) {
+        if (p > from && p < to) enhance(asset);
+      }
     }
     dirty = false;
     drawSignature(dt);
     if (!skyOpen()) skyInput.hover = skyInput.trigger = null;
+    const step = Math.round(journey.progress);
+    const focusable = home && Math.abs(step - journey.progress) <= .1 &&
+      (step === 0 || chapterViews[step] === views.eclipse);
+    const focus = horizon.sample(focusable ? step : null, dt, !paused);
     const pp = scene.draw(
       dt,
       clean ? 0 : mouseX,
@@ -347,13 +363,14 @@ export function mountSpace(stage, stars, push) {
       telescope.camera,
       home && journey.progress < 0.2 && targets.hasAttribute("data-trace"),
       skyOpen() ? skyInput : null,
-      stage.dataset.hole !== "quiet", budget.light,
+      stage.dataset.hole !== "quiet", budget.light || stage.hasAttribute("data-economy"), focus,
     );
     stage.toggleAttribute("data-flying", scene.moving);
     stage.toggleAttribute("data-portal", scene.entering);
     if (soundOn || rush) wind(scene.portalProgress);
     if (clean) telescope.update(pp);
     position(pp);
+    if (focusable) horizon.position(pp[slots.eclipse]);
   }
   function run(now) {
     frame = 0;
@@ -363,15 +380,21 @@ export function mountSpace(stage, stars, push) {
       return;
     }
     const dt = now - clock;
-    if (dirty || dt >= (scene.moving ? 12 : mobile ? 32 : 23)) {
+    // A distant backdrop needs less frequent updates behind a reading
+    // surface. Keep full cadence for pointer input, flights and Telescope.
+    const reading = !clean && current >= 0 && current !== views.stars &&
+      !scene.moving && now - lastPointer > 700;
+    const interval = scene.moving ? 12 : reading ? 61 : mobile ? 32 : 23;
+    if (dirty || dt >= interval) {
       clock = now;
       paint(dt / 1000);
       // Drop supersampling only after sustained missed frames. Never oscillate.
-      if (density > 1 && dt < 400) {
+      if ((density > 1 || !stage.hasAttribute("data-economy")) && dt < 400) {
         sample++;
-        if (dt > 55) slow++;
+        if (dt > Math.max(55, interval + 20)) slow++;
         if (sample === 60) {
-          if (slow >= 32) {
+          if (slow >= 32) glass.reduce();
+          if (slow >= 32 && density > 1) {
             density = Math.max(1, density * 0.72);
             w = 0;
             fit();
@@ -394,6 +417,7 @@ export function mountSpace(stage, stars, push) {
       paused ? "Play motion" : "Pause motion",
       paused ? icons.play : icons.pause,
     );
+    glass.clear();
     document.body.classList.toggle("stop", paused);
     telescope.sync();
     if (!paused) loadPortal();
@@ -460,6 +484,7 @@ export function mountSpace(stage, stars, push) {
     }
   }
   function navigate(index, path) {
+    glass.clear();
     const changed = lastPath !== undefined && lastPath !== path;
     const preview =
       current === -1 &&
@@ -505,6 +530,7 @@ export function mountSpace(stage, stars, push) {
     "pointermove",
     (e) => {
       if (!w || !h || clean || paused || e.pointerType !== "mouse") return;
+      lastPointer = performance.now();
       skyInput.hover = skyOpen() && !e.target.closest?.("a, button, header")
         ? { x: e.clientX, y: e.clientY } : null;
       mouseX = Math.max(-1, Math.min(1, (2 * e.clientX) / w - 1));
@@ -640,6 +666,7 @@ export function mountSpace(stage, stars, push) {
     enhance("flow");
   }
   function detail(index) {
+    if (index === views.eclipse) enhance("disk");
     if (index === views.neptune) enhance("ice");
     if (index >= 0 && index <= 6 && index !== 3)
       enhance(["horizon", "gas", "rust"][index] ?? "flare");
@@ -669,10 +696,12 @@ export function mountSpace(stage, stars, push) {
     frame = 0;
     scene = null;
     w = h = 0;
+    glass.clear();
     drawSignature(0);
     delete stage.dataset.ready;
     delete stage.dataset.flying;
     delete stage.dataset.portal;
+    $("#horizon").hidden = true;
     $(".tools").hidden = true;
   }
   on($("#space"), "contextlost", () => {
@@ -702,6 +731,7 @@ export function mountSpace(stage, stars, push) {
       cancelAnimationFrame(frame);
       clearTimeout(suspendTimer);
       audio?.close().catch(() => {});
+      glass.dispose();
       journey.dispose();
       telescope.dispose();
       document.body.classList.remove("looking", "stop");

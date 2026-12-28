@@ -48,6 +48,26 @@ async function checkPaletteReopen(p) {
   console.log("Rapid palette reopen and focus return passed");
 }
 
+async function checkHorizon(p) {
+  const control = p.getByRole("button", {name: "Magnify black hole"});
+  await control.focus();
+  await p.keyboard.press("Enter");
+  assert.equal(await control.getAttribute("aria-pressed"), "true");
+  await p.keyboard.press("ArrowLeft");
+  await p.keyboard.press("Escape");
+  assert.equal(await control.getAttribute("aria-pressed"), "false");
+  const {x, y, width, height} = await control.boundingBox();
+  const cx = x + width / 2, cy = y + height / 2;
+  await p.mouse.move(cx, cy);
+  await p.mouse.down();
+  await p.mouse.move(cx + 150, cy, {steps: 6});
+  await p.mouse.up();
+  assert.equal(await control.getAttribute("aria-pressed"), "false", "drag must not toggle");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.evaluate(() => scrollY), 0);
+  console.log("Black hole keyboard, reset and drag passed");
+}
+
 async function command(p, query) {
   await p.keyboard.press("Control+k");
   const input = p.locator("#palette input");
@@ -90,6 +110,7 @@ try {
     "gzip", scripts.reduce((n,b)=>n+gzipSync(b).length,0));
   const p = await open(1440, 900);
   await checkPaletteReopen(p);
+  await checkHorizon(p);
   await p.context().grantPermissions(["clipboard-read","clipboard-write"], {origin});
   await p.locator("#name-mode").selectOption("constellation");
   await p.locator("h1").hover();
@@ -106,6 +127,7 @@ try {
   await p.locator("#space").evaluate(el => el.dispatchEvent(new Event("contextrestored")));
   await p.locator("#stage[data-ready]").waitFor();
   console.log("Canvas loss and recovery signals passed");
+  assert(await p.locator("#horizon").isVisible());
   await command(p, "jump philosophy");
   await p.waitForSelector('#route-bar a[aria-current="step"][href="#eclipse"]');
   await capture(p, "horizon");
@@ -154,11 +176,17 @@ try {
     }), "Header and controls at "+w);
     if(w===320) assert(await mobile.locator("#name-mode").isHidden());
     if(w===390) {
+      const shadow = mobile.locator("#horizon");
+      await shadow.tap();
+      assert.equal(await shadow.getAttribute("aria-pressed"), "true");
+      await shadow.tap();
+      assert.equal(await shadow.getAttribute("aria-pressed"), "false");
       await mobile.locator("h1").tap();
       await mobile.waitForTimeout(1100);
       await capture(mobile,"phone");
       await mobile.locator("#advance").tap();
       await mobile.waitForFunction(()=>scrollY>=innerHeight-2);
+      assert(await shadow.isHidden());
       await capture(mobile,"about");
     }
     await mobile.close();
