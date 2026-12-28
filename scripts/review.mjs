@@ -26,6 +26,28 @@ async function open(width, height, url = home, reduce = false) {
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+async function checkPaletteReopen(p) {
+  await p.locator("#commands").focus();
+  await p.keyboard.press("Control+k");
+  const input = p.locator("#palette input");
+  await input.fill("work");
+  // Reopen in the same task, before the native close event is delivered.
+  await p.locator("#palette").evaluate(async dialog => {
+    const closed = new Promise(resolve => dialog.addEventListener("close", resolve, {once:true}));
+    dialog.querySelector(".search-row button").click();
+    document.getElementById("commands").click();
+    await closed;
+  });
+  await input.fill("black hole");
+  assert.equal(await input.getAttribute("aria-expanded"), "true");
+  assert.equal(await input.getAttribute("aria-activedescendant"), "option-0");
+  assert(await p.locator("#option-0").isVisible());
+  assert(await input.evaluate(el => el === document.activeElement));
+  await p.keyboard.press("Escape");
+  await p.locator("#commands:focus").waitFor();
+  console.log("Rapid palette reopen and focus return passed");
+}
+
 async function command(p, query) {
   await p.keyboard.press("Control+k");
   const input = p.locator("#palette input");
@@ -67,6 +89,7 @@ try {
   console.log("Initial script bytes", scripts.reduce((n,b)=>n+b.length,0),
     "gzip", scripts.reduce((n,b)=>n+gzipSync(b).length,0));
   const p = await open(1440, 900);
+  await checkPaletteReopen(p);
   await p.context().grantPermissions(["clipboard-read","clipboard-write"], {origin});
   await p.locator("#name-mode").selectOption("constellation");
   await p.locator("h1").hover();
@@ -152,6 +175,7 @@ try {
   await basic.close();
   console.log("No-script reading path passed");
   const file = await open(1280,800,pathToFileURL("build/Horizon.html").href);
+  await checkPaletteReopen(file);
   await command(file,"jump philosophy");
   await file.locator('#route-bar a[aria-current="step"][href="#eclipse"]').waitFor();
   await file.evaluate(() => {
