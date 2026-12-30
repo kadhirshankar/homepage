@@ -20,7 +20,7 @@ export async function generateMetadata(props: PageProps<"/work/[slug]">) {
   return pageMeta(
     "/work/" + project.slug,
     project.name,
-    project.summary + ". " + project.body[0],
+    project.summary,
   );
 }
 
@@ -29,6 +29,7 @@ export default async function Project(props: PageProps<"/work/[slug]">) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <Article title={project.name} section="Work" label={project.tools}>
+      <div className="case-role">{project.role}</div>
       <p>{project.body[0]}</p>
       {project.slug === "groundtruth" && <Escrow />}
       {project.body.slice(1).map((line) => (

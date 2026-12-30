@@ -35,3 +35,32 @@ test("a closed deal cannot settle a second time", () => {
     assert.equal(advance(end, "reset"), initial);
   }
 });
+
+test("checking history only restores the missing receipt, even on repeated actions", () => {
+  const paid = advance(reviewers.reduce(advance, initial), "release");
+  const held = advance(initial, "hold");
+  for (const state of [initial, held, paid])
+    assert.equal(advance(state, "check"), state);
+
+  const refunded = advance(held, "refund");
+  assert.equal(refunded.receipt, "missing");
+  assert.equal(advance(refunded, "refund"), refunded);
+  const recovered = advance(refunded, "check");
+  assert.deepEqual(recovered, { ...refunded, receipt: "recovered" });
+  for (const action of ["check", "refund", "release", "hold", ...reviewers])
+    assert.equal(advance(recovered, action), recovered);
+  assert.equal(advance(recovered, "reset"), initial);
+});
+
+test("roles and results are readable before expanding a project", async () => {
+  const { page } = await import("./html.mjs");
+  const { projects } = await import("../src/content.ts");
+  const visible = page("work").replace(/<details.*?<\/details>/gs, "");
+  for (const project of projects) {
+    assert(visible.includes(project.role));
+    assert(visible.includes(project.summary));
+    assert(page("work/" + project.slug).includes(project.role));
+  }
+  assert.match(visible, /78 integration tests/);
+  assert.match(visible, /200\+ documents/);
+});

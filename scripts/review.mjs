@@ -160,6 +160,18 @@ try {
   await p.getByText("Place hold",{exact:true}).click();
   await p.getByText("Refund buyer",{exact:true}).click();
   await p.getByText(/got all 25 test USDC back/).waitFor();
+  const balances = () => p.locator(".balances dd").allTextContents();
+  assert.deepEqual(await balances(), ["25","0","0"]);
+  await p.getByRole("button", {name:"Check transaction history"}).click();
+  await p.getByText(/Receipt recovered/).waitFor();
+  assert.deepEqual(await balances(), ["25","0","0"]);
+  await p.getByText("Try again",{exact:true}).press("Enter");
+  for (const name of ["Title", "Survey", "Septic", "Pay seller"]) {
+    assert.equal(await p.locator(".closing button:focus").innerText(), name);
+    await p.keyboard.press("Enter");
+  }
+  assert.deepEqual(await balances(), ["0","0","25"]);
+  console.log("Receipt recovery, focus progression and seller settlement passed");
   await command(p,"jump contact");
   await p.waitForSelector('#route-bar a[aria-current="step"][href="#contact"]');
   await p.close();

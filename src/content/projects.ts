@@ -4,6 +4,7 @@ type Project = {
   summary: string;
   tools: string;
   role: string;
+  invitation?: string;
   outcome: string;
   body: string[];
   links?: { label: string; href: string }[];
@@ -13,14 +14,15 @@ export const projects: Project[] = [
   {
     slug: "groundtruth",
     name: "GroundTruth",
-    summary: "Try the escrow simulation and see how I prevented a duplicate refund",
-    role: "Escrow developer on a hackathon team",
+    summary: "I built a land escrow program and recovered a missing refund receipt after a crash. Our team tested the payment rules in 78 integration tests.",
+    invitation: "Try the refund simulation",
+    role: "Escrow developer · Team project",
     outcome: "Recovered a missing refund receipt on Solana Devnet. Our 78 tests cover the payment rules, including attempts to settle twice.",
     tools: "Rust · Anchor · Solana Devnet",
     body: [
-      "In one of our test closings, the buyer got their deposit back. The script running the closing crashed before it could record the refund.",
+      "The buyer got their deposit back. My script crashed before it saved the receipt. How could I prove the refund went through without paying twice?",
       "My team built GroundTruth to help people research vacant land in Ohio. I wrote the escrow program. It holds the buyer’s deposit until reviewers approve the title, survey and septic checks. A hold blocks payment to the seller and lets the buyer request a refund.",
-      "We’d hit a rate limit while confirming the refund. The script needed to know whether the payment had already gone through. When I resumed the run, it checked the deal’s transaction history, found the refund and recovered the receipt before starting the next closing.",
+      "A rate limit interrupted confirmation. Retrying the transfer would have risked a second payment. When I resumed the run, the script checked the deal’s transaction history and recovered the original receipt.",
       "We verified both outcomes on Solana Devnet with 25 test USDC each. Our 78 integration tests also cover attempts to pay the wrong account or settle twice.",
     ],
     links: [
@@ -41,8 +43,8 @@ export const projects: Project[] = [
   {
     slug: "huntington",
     name: "Huntington",
-    summary: "How I flagged uncertain AI predictions for a human reviewer",
-    role: "Software engineering co-op and intern · May 2025 – August 2026",
+    summary: "I tested an AI classifier on 200+ documents and built a review queue for predictions it couldn’t make confidently.",
+    role: "Software engineering · Co-op and internships",
     outcome: "Tested the classifier on 200+ documents and built a queue where reviewers could check uncertain results.",
     tools: "React · Java · Python · AWS",
     body: [
@@ -61,7 +63,7 @@ export const projects: Project[] = [
   {
     slug: "vitalsense",
     name: "VitalSense",
-    summary: "How my iPhone app handles a missing day of health data",
+    summary: "My iPhone app compares a week of readings with a 30-day baseline. A missing day stays blank so it can’t skew the average.",
     role: "iOS developer",
     outcome: "I can compare a week of readings with the previous 30 days without counting a missing day as zero.",
     tools: "SwiftUI · Swift Charts · Google Health",
@@ -74,7 +76,7 @@ export const projects: Project[] = [
   {
     slug: "invoicebridge",
     name: "InvoiceBridge",
-    summary: "What a customer signature can prove about an invoice",
+    summary: "I linked repayments to invoices so a refresh wouldn’t erase the match. Then I added a customer signature before funding.",
     role: "Prototype developer",
     outcome: "The program requires customer approval before funding and matches repayments to invoices after a refresh.",
     tools: "React · TypeScript · Rust · Solana Devnet",
@@ -88,7 +90,7 @@ export const projects: Project[] = [
   {
     slug: "homepage",
     name: "This site",
-    summary: "A sky you can navigate",
+    summary: "I mapped six chapters to a single camera path. Scroll backward and the planets retrace their steps.",
     role: "Designer and developer",
     outcome: "One camera follows six chapters. Scroll back and the scene retraces the same path.",
     tools: "Next.js · TypeScript · Canvas",

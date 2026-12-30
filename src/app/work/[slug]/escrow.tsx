@@ -1,6 +1,6 @@
 "use client";
-import { useReducer } from "react";
-import { advance, initial, reviewers } from "./closing";
+import { useEffect, useReducer, useRef, type MouseEvent } from "react";
+import { advance, initial, reviewers, type Action } from "./closing";
 
 export function Escrow() {
   const [state, dispatch] = useReducer(advance, initial);
@@ -8,23 +8,52 @@ export function Escrow() {
   const ready = count === reviewers.length;
   const refunded = state.phase === "refunded";
   const released = state.phase === "released";
+  const missing = refunded && state.receipt === "missing";
+  const panel = useRef<HTMLElement>(null);
+  const moveFocus = useRef(false);
+
+  function act(event: MouseEvent<HTMLButtonElement>, action: Action) {
+    // The recovery button becomes “Try again” under the pointer.
+    if (event.detail > 1 && action === "reset") return;
+    moveFocus.current = event.detail === 0;
+    dispatch(action);
+  }
+
+  // A keyboard activation disables or replaces its own button.
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    const next = state.phase !== "funded" || ready
+      ? ".actions button:last-child"
+      : ".checks button:enabled";
+    panel.current?.querySelector<HTMLButtonElement>(next)?.focus();
+  }, [state, ready]);
+
   const status = {
     funded: ready
       ? "All three reviews cleared. The seller can be paid."
       : count
         ? count + " of 3 approved. Payment is still locked."
-        : "25 test USDC in escrow. Approve all three checks or place a hold.",
+        : "25 test USDC in escrow. Place a hold to try refund recovery or approve all three checks to pay the seller.",
     held: "Payment blocked. Only the buyer can request a refund.",
     released: "The seller received 25 test USDC. The deal is closed.",
-    refunded: "The buyer got all 25 test USDC back. The deal is closed.",
+    refunded: missing
+      ? "The buyer got all 25 test USDC back. The script crashed before saving the receipt."
+      : "Receipt recovered. The history shows one refund for this deal. The buyer still has 25 test USDC.",
   };
   return (
-    <section className="closing" aria-label="Escrow simulation">
+    <section
+      className="closing"
+      ref={panel}
+      aria-label="Escrow simulation"
+      data-phase={state.phase}
+      data-receipt={refunded ? state.receipt : undefined}
+    >
       <div className="closing-head">
         <h2>Escrow simulation</h2>
         <button
           type="button"
-          onClick={() => dispatch("reset")}
+          onClick={(event) => act(event, "reset")}
           disabled={state === initial}
         >
           Reset
@@ -44,7 +73,7 @@ export function Escrow() {
               key={name}
               disabled={state.phase !== "funded" || approved}
               aria-pressed={approved}
-              onClick={() => dispatch(name)}
+              onClick={(event) => act(event, name)}
             >
               <svg
                 viewBox="0 0 20 20"
@@ -63,16 +92,16 @@ export function Escrow() {
           );
         })}
       </div>
-      <p role="status">{status[state.phase]}</p>
+      <p role="status" aria-atomic="true">{status[state.phase]}</p>
       {state.phase === "funded" && (
         <div className="actions">
-          <button type="button" onClick={() => dispatch("hold")}>
+          <button type="button" onClick={(event) => act(event, "hold")}>
             Place hold
           </button>
           <button
             type="button"
             disabled={!ready}
-            onClick={() => dispatch("release")}
+            onClick={(event) => act(event, "release")}
           >
             Pay seller
           </button>
@@ -80,15 +109,15 @@ export function Escrow() {
       )}
       {state.phase === "held" && (
         <div className="actions">
-          <button type="button" onClick={() => dispatch("refund")}>
+          <button type="button" onClick={(event) => act(event, "refund")}>
             Refund buyer
           </button>
         </div>
       )}
-      {(state.phase === "released" || state.phase === "refunded") && (
+      {(released || refunded) && (
         <div className="actions">
-          <button type="button" onClick={() => dispatch("reset")}>
-            Try again
+          <button type="button" onClick={(event) => act(event, missing ? "check" : "reset")}>
+            {missing ? "Check transaction history" : "Try again"}
           </button>
         </div>
       )}

@@ -12,31 +12,38 @@ export const metadata = pageMeta(
 export default function Work() {
   return (
     <Article title="Work">
-      {projects.map(({ slug, name, summary, tools, links, role, outcome }, i) => (
-        <div className="record" key={slug}>
-          <span className="index-no" aria-hidden="true">0{i + 1}</span>
-          <Link href={"/work/" + slug} className="topic project">
-            <span>
-              {name}
-              <small>{summary}</small>
-            </span>
-            <Icon name="ChevronRight" />
-          </Link>
-          <Inspection id={slug} label={"Details for " + name}>
-            <dl>
-              <dt>Role</dt><dd>{role}</dd>
-              <dt>Stack</dt><dd>{tools}</dd>
-              <dt>Outcome</dt><dd>{outcome}</dd>
-            </dl>
-            <Link data-permalink="" href={"/work/" + slug}>
-              Read case study <Icon name="ChevronRight" />
-            </Link>
-            {links?.map(({label,href}) => href.startsWith("/") ?
-              <Link key={href} href={href}>{label}</Link> :
-              <a key={href} href={href}>{label}<Icon name="ArrowUpRight" /></a>)}
-          </Inspection>
-        </div>
-      ))}
+      <div className="portfolio">
+        {projects.map(({ slug, name, summary, tools, links, role, outcome, invitation }) => (
+          <section key={slug} aria-labelledby={slug + "-title"}>
+            <div className="credit">{role}</div>
+            <h2 id={slug + "-title"}>
+              <Link href={"/work/" + slug} className="project">
+                {name} <Icon name="ArrowUpRight" />
+              </Link>
+            </h2>
+            <p>{summary}</p>
+            <div className="project-actions">
+              {invitation && (
+                <Link href={"/work/" + slug} className="invitation">
+                  {invitation} <Icon name="ChevronRight" />
+                </Link>
+              )}
+              <Inspection id={slug} label={"Details for " + name}>
+                <dl>
+                  <dt>Stack</dt><dd>{tools}</dd>
+                  <dt>Result</dt><dd>{outcome}</dd>
+                </dl>
+                <Link data-permalink="" href={"/work/" + slug}>
+                  Read case study <Icon name="ChevronRight" />
+                </Link>
+                {links?.map(({label,href}) => href.startsWith("/") ?
+                  <Link key={href} href={href}>{label}</Link> :
+                  <a key={href} href={href}>{label}<Icon name="ArrowUpRight" /></a>)}
+              </Inspection>
+            </div>
+          </section>
+        ))}
+      </div>
     </Article>
   );
 }

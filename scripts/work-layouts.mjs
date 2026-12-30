@@ -36,3 +36,36 @@ try {
 } finally {
   await browser.close();
 }
+
+// Optional branch review: compare the published first screen to the candidate.
+// Only the public portfolio and the local static build are used.
+if (process.env.GITHUB_REF === "refs/heads/design/proof-of-work") {
+  const review = await chromium.launch({channel:"chrome"});
+  try {
+    for (const [width, height] of [[1440,900],[390,844]]) {
+      for (const [version, site] of [["before","https://kadhirshankar.github.io/homepage/"],["after",home]]) {
+        const page = await review.newPage({viewport:{width,height},reducedMotion:"reduce"});
+        async function snapshot(name) {
+          const bytes = await page.screenshot({type:"jpeg",quality:85});
+          const id = version+"-"+name+"-"+width;
+          console.log("::group::Review frame "+id);
+          for (const chunk of bytes.toString("base64").match(/.{1,6000}/g))
+            console.log("frame/"+id+" "+chunk);
+          console.log("::endgroup::");
+        }
+        await page.goto(site+"work/", {waitUntil:"networkidle"});
+        await page.waitForSelector("#stage[data-ready]");
+        await snapshot("work");
+        await page.goto(site+"work/groundtruth/", {waitUntil:"networkidle"});
+        await page.getByText("Place hold",{exact:true}).click();
+        await page.getByText("Refund buyer",{exact:true}).click();
+        if (version === "after") await page.getByText("Check transaction history",{exact:true}).click();
+        await page.locator(".closing").evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await snapshot("refund");
+        await page.close();
+      }
+    }
+  } finally {
+    await review.close();
+  }
+}

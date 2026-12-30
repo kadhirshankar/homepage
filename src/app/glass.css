@@ -287,3 +287,108 @@
 @media (prefers-reduced-transparency: reduce) {
   #stage #content article[data-glass]::before { display: none; }
 }
+
+/* Project titles and supporting evidence remain readable without interaction. */
+.portfolio section {
+  border-top: var(--rule);
+  padding: clamp(18px, 2vw, 28px) 0 12px;
+}
+.credit, .case-role {
+  color: var(--accent);
+  font-size: var(--small);
+  line-height: 1.45;
+}
+.case-role { margin: -10px 0 14px; }
+#content .portfolio h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(1.55rem, 2.1vw, 2.1rem);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+#content .portfolio section:first-child h2 {
+  font-size: clamp(2rem, 3vw, 3.25rem);
+}
+.portfolio .project {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.project svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  width: .8em;
+  height: .8em;
+  transition: transform var(--ui-time) var(--ease);
+}
+.project:is(:hover,:focus-visible) { color: var(--accent); }
+#content .portfolio p {
+  font-size: clamp(1rem, 1.18vw, 1.15rem);
+  line-height: 1.5;
+  margin: 0 0 6px;
+  color: #dae3f3;
+}
+.project-actions {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.invitation {
+  font-size: .95rem;
+  font-weight: 700;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.invitation:hover { text-decoration: underline; text-underline-offset: 4px; }
+.portfolio .inspection { border: none; min-width: 0; }
+.portfolio .inspection[open] { flex-basis: 100%; }
+#content .portfolio summary { color: #bac9df; }
+.portfolio .inspection dd { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .project:is(:hover,:focus-visible) svg { transform: translate(2px,-2px); }
+}
+
+/* The marker follows the deposit. Recovering a receipt must never move it. */
+.closing {
+  --holder: 1;
+  --deposit: #ffe5c6;
+  margin-block: 24px;
+}
+.closing[data-phase="refunded"] { --holder: 0; }
+.closing[data-phase="released"] { --holder: 2; }
+.closing:is([data-phase="released"],[data-phase="refunded"]) { --deposit: #b8f3e2; }
+.closing .balances { gap: 0; position: relative; padding-bottom: 20px; }
+.closing .balances div { border: none; }
+.balances::before, .balances::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: calc(100% / 6);
+  width: calc(200% / 3);
+  height: 1px;
+  background: #bedaff45;
+}
+.balances::after {
+  width: 8px;
+  height: 8px;
+  bottom: 0;
+  border-radius: 50%;
+  background: var(--deposit);
+  box-shadow: 0 0 12px var(--deposit);
+  left: calc((var(--holder) + .5) * 100% / 3 - 4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.stop) .balances::after { transition: left .42s var(--ease); }
+}
+#content .closing h2 { font-size: clamp(1.05rem,1.5vw,1.3rem); }
+#content .closing p { font-size: 1rem; line-height: 1.45; }
+.closing .actions button { padding: 8px; }
+.closing[data-phase="funded"] .actions button:first-child:enabled {
+  border-color: #ffe5c683;
+  color: var(--accent);
+}
+.closing[data-receipt="missing"] [role="status"] { color: var(--accent); }
+.closing[data-receipt="recovered"] [role="status"] { color: #b8f3e2; }
