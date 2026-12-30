@@ -411,3 +411,11 @@
 }
 .receipt dd { margin: 0; color: #b8f3e2; }
 [data-receipt="missing"] .receipt div:last-child dd { color: var(--accent); }
+.reader-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

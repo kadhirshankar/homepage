@@ -69,12 +69,12 @@ export function NextPage({ label, href }: { label: string; href: string }) {
   );
 }
 
-export function Inspection({id, label, children, accessibleLabel}: {
-  id: string; label: string; children: ReactNode; accessibleLabel?: string;
+export function Inspection({id, label, children}: {
+  id: string; label: ReactNode; children: ReactNode;
 }) {
   return (
     <details className="inspection" id={id}>
-      <summary aria-label={accessibleLabel}>{label}</summary>
+      <summary>{label}</summary>
       <div>
         {children}
         <button type="button" data-copy={id}>Copy link</button>

@@ -28,7 +28,7 @@ export default function Work() {
                   {invitation} <Icon name="ChevronRight" />
                 </Link>
               )}
-              <Inspection id={slug} label="Details" accessibleLabel={"Details for " + name}>
+              <Inspection id={slug} label={<>Details<span className="reader-only"> for {name}</span></>}>
                 <dl>
                   <dt>Stack</dt><dd>{tools}</dd>
                   <dt>Result</dt><dd>{outcome}</dd>
