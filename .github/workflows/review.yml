@@ -39,14 +39,8 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --fail --retry 6 --retry-connrefused --silent http://127.0.0.1:4173/homepage/ > /dev/null
-          if "$RUNNER_TEMP/review/node_modules/.bin/playwright-core" install ffmpeg; then
-            export RECORD_REVIEW=1
-          fi
           NODE_PATH="$RUNNER_TEMP/review/node_modules" node scripts/work-layouts.mjs
           NODE_PATH="$RUNNER_TEMP/review/node_modules" node scripts/review.mjs
-          npm install --prefix "$RUNNER_TEMP/review" --no-audit --no-fund --ignore-scripts lighthouse@13.9.1
-          "$RUNNER_TEMP/review/node_modules/.bin/lighthouse" http://127.0.0.1:4173/homepage/ --chrome-flags="--headless --no-sandbox" --quiet --output=json --output-path=./build/metrics.json
-          node -e 'const {categories, audits} = require("./build/metrics.json"); for(const [k,c] of Object.entries(categories)) console.log("Score",k,c.score); for(const k of ["largest-contentful-paint","cumulative-layout-shift","total-blocking-time","first-contentful-paint"]) console.log("Measure",k,audits[k].numericValue);for(const a of Object.values(audits)) if(a.score===0 && a.scoreDisplayMode==="binary") console.log("Issue",a.id)'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: build/Horizon.html
@@ -59,3 +53,37 @@ jobs:
           name: Layouts
           path: build/screens/
           retention-days: 14
+
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/design/proof-of-work'
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          STATIC_EXPORT: "1"
+          NEXT_PUBLIC_BASE_PATH: /homepage
+      - name: Check touch navigation on ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}
+          mkdir -p build/server
+          cp -R out build/server/homepage
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build/server > "$RUNNER_TEMP/preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 6 --retry-connrefused --silent http://127.0.0.1:4173/homepage/ > /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/browser-check.mjs ${{ matrix.engine }}
