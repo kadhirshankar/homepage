@@ -60,6 +60,10 @@ test("rotating either globe wraps without a seam and a still frame skips the upl
     const close = { width: 8 };
     assert.equal(render(close, 0, 104, false).width, 192);
     assert.equal(render(close, 0, 204, false).width, 592);
+    const mobile = planet(layer, image, gas, 112);
+    assert.equal(mobile(image, 0, 80, true).width, 112);
+    assert.equal(mobile(image, 0, 120, true).width, 192);
+    assert.equal(mobile(close, 0, 204, false).width, 592);
   }
 });
 

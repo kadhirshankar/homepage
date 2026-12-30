@@ -126,14 +126,21 @@ function surface(makeLayer, image, gas, res) {
   return { prepare, render };
 }
 
-export function planet(makeLayer, thumbnail, gas) {
-  const small = surface(makeLayer, thumbnail, gas, 192);
-  small.prepare(192);
+export function planet(makeLayer, thumbnail, gas, previewSize = 192) {
+  // Distant discs on the portrait sky need substantially fewer samples.
+  // Retain the original projection for intermediate zoom and large displays.
+  let small = surface(makeLayer, thumbnail, gas, previewSize);
+  small.prepare(previewSize);
   let large, source;
   return (image, angle, pixels, animate, time = 0) => {
     // At 1× a phone close-up may only span 170–215 pixels. Switch before
     // the disc fills its column, keeping the wide map on the small projection.
     const compact = image.width <= 2000;
+    if (previewSize < 192 && pixels > previewSize) {
+      previewSize = 192;
+      small = surface(makeLayer, thumbnail, gas, previewSize);
+      small.prepare(previewSize);
+    }
     if (image === thumbnail || pixels < (compact ? 160 : 226))
       return small.render(angle, time);
     if (source !== image) {

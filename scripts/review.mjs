@@ -111,6 +111,12 @@ try {
   console.log("Initial script bytes", scripts.reduce((n,b)=>n+b.length,0),
     "gzip", scripts.reduce((n,b)=>n+gzipSync(b).length,0));
   const p = await open(1440, 900);
+  await p.waitForLoadState("networkidle");
+  const idle = await p.evaluate(() => performance.getEntriesByType("resource")
+    .filter(e => e.name.endsWith(".webp")).map(e => new URL(e.name).pathname));
+  assert(idle.some(path => path.endsWith("/sky/horizon.webp")));
+  assert(!idle.some(path => /space\/(mobile\/)?(horizon|rim|flow)\.webp/.test(path)));
+  console.log("Idle opening uses only small textures");
   await checkPaletteReopen(p);
   await checkHorizon(p);
   await p.context().grantPermissions(["clipboard-read","clipboard-write"], {origin});

@@ -2,7 +2,7 @@ import {strict as assert} from "node:assert";
 import {createRequire} from "node:module";
 const playwright = createRequire(import.meta.url)("playwright-core");
 const home = "http://127.0.0.1:4173/homepage/";
-for (const engine of process.argv.slice(2).length ? process.argv.slice(2) : ["webkit","firefox"]) {
+for (const engine of ["webkit","firefox"]) {
   const browser = await playwright[engine].launch();
   try {
     const p = await browser.newPage({

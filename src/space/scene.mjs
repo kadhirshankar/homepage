@@ -607,12 +607,23 @@ export function Cosmos(surface, makeLayer, imgs) {
     c.restore();
     return positions;
   }
+  // Keep the poster and normal links available while the two projection
+  // tables are built in separate tasks, ahead of the first full sky paint.
+  async function prepare(compact, yieldTask, cancelled) {
+    const size = compact ? 112 : 192;
+    sun = planet(makeLayer, sunPreview, false, size);
+    await yieldTask();
+    if (cancelled()) return;
+    gas = planet(makeLayer, cloudsPreview, true, size);
+    await yieldTask();
+  }
   function enhance(name, image) {
     imgs[name] = image;
     if (name === "flare") discs.clear();
     if (name === "nebula" && w && h) space();
   }
   return {
+    prepare,
     size,
     go,
     seek,

@@ -687,11 +687,16 @@ export function mountSpace(stage, stars, push) {
     const layers = openingTextures(compact.matches, lightImages);
     const textures = await loadSky(layers, (path) => image("/space/" + path));
     if (disposed) return;
-    scene = Cosmos(
+    const opening = Cosmos(
       $("#space"),
       () => document.createElement("canvas"),
       textures,
     );
+    const yieldTask = () => globalThis.scheduler?.yield?.() ??
+      new Promise(resolve => setTimeout(resolve, 0));
+    await opening.prepare(compact.matches, yieldTask, () => disposed);
+    if (disposed) return;
+    scene = opening;
     detail(current);
     fit();
   }
