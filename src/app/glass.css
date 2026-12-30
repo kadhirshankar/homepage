@@ -291,7 +291,7 @@
 /* Project titles and supporting evidence remain readable without interaction. */
 .portfolio section {
   border-top: var(--rule);
-  padding: clamp(18px, 2vw, 28px) 0 12px;
+  padding: clamp(14px, 1.6vw, 24px) 0 8px;
 }
 .credit, .case-role {
   color: var(--accent);
@@ -316,11 +316,12 @@
   overflow-wrap: anywhere;
 }
 .project svg {
+  rotate: 180deg;
   color: var(--accent);
   flex-shrink: 0;
   width: .8em;
   height: .8em;
-  transition: transform var(--ui-time) var(--ease);
+  transition: translate var(--ui-time) var(--ease);
 }
 .project:is(:hover,:focus-visible) { color: var(--accent); }
 #content .portfolio p {
@@ -333,7 +334,7 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0 22px;
+  gap: 0 18px;
 }
 .invitation {
   font-size: .95rem;
@@ -344,11 +345,16 @@
 }
 .invitation:hover { text-decoration: underline; text-underline-offset: 4px; }
 .portfolio .inspection { border: none; min-width: 0; }
-.portfolio .inspection[open] { flex-basis: 100%; }
+.project-actions:has(.invitation) { container-type: inline-size; }
+@container (min-width: 16rem) {
+  .project-actions .invitation { position: absolute; align-self: flex-start; z-index: 1; }
+  .invitation + .inspection { flex-basis: 100%; }
+  .invitation + .inspection summary { margin-left: 11.25rem; width: fit-content; }
+}
 #content .portfolio summary { color: #bac9df; }
 .portfolio .inspection dd { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
-  .project:is(:hover,:focus-visible) svg { transform: translate(2px,-2px); }
+  .project:is(:hover,:focus-visible) svg { translate: 3px 0; }
 }
 
 /* The marker follows the deposit. Recovering a receipt must never move it. */
@@ -392,3 +398,16 @@
 }
 .closing[data-receipt="missing"] [role="status"] { color: var(--accent); }
 .closing[data-receipt="recovered"] [role="status"] { color: #b8f3e2; }
+.receipt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  font-size: .9rem;
+  line-height: 1.5;
+  text-align: center;
+  gap: 8px;
+  color: #c2cfe5;
+  margin: 0;
+}
+.receipt dd { margin: 0; color: #b8f3e2; }
+[data-receipt="missing"] .receipt div:last-child dd { color: var(--accent); }

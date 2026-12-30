@@ -13,7 +13,7 @@ export function Escrow() {
   const moveFocus = useRef(false);
 
   function act(event: MouseEvent<HTMLButtonElement>, action: Action) {
-    // The recovery button becomes “Try again” under the pointer.
+    // The recovery button becomes “Run again” under the pointer.
     if (event.detail > 1 && action === "reset") return;
     moveFocus.current = event.detail === 0;
     dispatch(action);
@@ -39,7 +39,7 @@ export function Escrow() {
     released: "The seller received 25 test USDC. The deal is closed.",
     refunded: missing
       ? "The buyer got all 25 test USDC back. The script crashed before saving the receipt."
-      : "Receipt recovered. The history shows one refund for this deal. The buyer still has 25 test USDC.",
+      : "Receipt recovered. One refund, 25 test USDC. Checking the history didn’t move any money.",
   };
   return (
     <section
@@ -64,34 +64,41 @@ export function Escrow() {
         <div><dt>Escrow</dt><dd>{released || refunded ? 0 : 25}</dd></div>
         <div><dt>Seller</dt><dd>{released ? 25 : 0}</dd></div>
       </dl>
-      <div className="checks" role="group" aria-label="Reviewer approvals">
-        {reviewers.map((name) => {
-          const approved = state.approved.includes(name);
-          return (
-            <button
-              type="button"
-              key={name}
-              disabled={state.phase !== "funded" || approved}
-              aria-pressed={approved}
-              onClick={(event) => act(event, name)}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                width="17"
-                height="17"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
+      {refunded ? (
+        <dl className="receipt">
+          <div><dt>Refund on chain</dt><dd>Confirmed</dd></div>
+          <div><dt>Local receipt</dt><dd>{missing ? "Missing" : "Recovered"}</dd></div>
+        </dl>
+      ) : (
+        <div className="checks" role="group" aria-label="Reviewer approvals">
+          {reviewers.map((name) => {
+            const approved = state.approved.includes(name);
+            return (
+              <button
+                type="button"
+                key={name}
+                disabled={state.phase !== "funded" || approved}
+                aria-pressed={approved}
+                onClick={(event) => act(event, name)}
               >
-                <circle cx="10" cy="10" r="8" />
-                {approved && <path d="m6 10 3 3 5-6" />}
-              </svg>
-              {name}
-            </button>
-          );
-        })}
-      </div>
+                <svg
+                  viewBox="0 0 20 20"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                >
+                  <circle cx="10" cy="10" r="8" />
+                  {approved && <path d="m6 10 3 3 5-6" />}
+                </svg>
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <p role="status" aria-atomic="true">{status[state.phase]}</p>
       {state.phase === "funded" && (
         <div className="actions">
@@ -117,7 +124,7 @@ export function Escrow() {
       {(released || refunded) && (
         <div className="actions">
           <button type="button" onClick={(event) => act(event, missing ? "check" : "reset")}>
-            {missing ? "Check transaction history" : "Try again"}
+            {missing ? "Check transaction history" : "Run again"}
           </button>
         </div>
       )}

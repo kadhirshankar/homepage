@@ -336,6 +336,8 @@ export function mountSpace(stage, stars, push) {
     const home = !clean && current === -1;
     if (home && dirty) {
       const p = journey.progress;
+      // The opening uses a small planet. Fetch its close-up on approach.
+      if (p > 0 && p < 1.9) enhance("horizon");
       // Pause freezes the current frame. Further navigation in this mode
       // uses stills instead of interpolating a camera flight.
       if (heldProgress != null && Math.round(heldProgress) !== Math.round(p))
@@ -348,7 +350,6 @@ export function mountSpace(stage, stars, push) {
       }
     }
     dirty = false;
-    drawSignature(dt);
     if (!skyOpen()) skyInput.hover = skyInput.trigger = null;
     const step = Math.round(journey.progress);
     const focusable = home && Math.abs(step - journey.progress) <= .1 &&
@@ -365,6 +366,7 @@ export function mountSpace(stage, stars, push) {
       skyOpen() ? skyInput : null,
       stage.dataset.hole !== "quiet", budget.light || stage.hasAttribute("data-economy"), focus,
     );
+    drawSignature(dt, focus, pp[slots.eclipse]);
     stage.toggleAttribute("data-flying", scene.moving);
     stage.toggleAttribute("data-portal", scene.entering);
     if (soundOn || rush) wind(scene.portalProgress);
@@ -420,7 +422,6 @@ export function mountSpace(stage, stars, push) {
     glass.clear();
     document.body.classList.toggle("stop", paused);
     telescope.sync();
-    if (!paused) loadPortal();
   }
   function fit(preserve = false) {
     const nw = $("#space").clientWidth,
@@ -502,7 +503,7 @@ export function mountSpace(stage, stars, push) {
     stage.dataset.origin = location.hash === "#sky" ? "sky" : "index";
     if (moved && !paused) chime(current);
     if (scene) {
-      if (index === -1) enhance("horizon", true);
+      if (moved && !paused) loadPortal();
       detail(index);
       fit(changed);
       if (w && h) {
@@ -648,11 +649,11 @@ export function mountSpace(stage, stars, push) {
     await img.decode();
     return img;
   }
-  function enhance(name, low = false) {
+  function enhance(name) {
     if (!scene || downloaded.has(name)) return;
-    if (name === "gas") enhance("rings", low);
+    if (name === "gas") enhance("rings");
     downloaded.add(name);
-    const priority = low || ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
+    const priority = ["rim", "flow", "nebula"].includes(name) ? "low" : "high";
     image(prefix + name, priority)
       .then((img) => {
         if (disposed || !scene) return;
@@ -665,6 +666,16 @@ export function mountSpace(stage, stars, push) {
     enhance("rim");
     enhance("flow");
   }
+  // Warm only on navigation intent. A deep link or an idle visit needs neither
+  // portal texture. Direct route changes also call loadPortal() above.
+  function anticipate(event) {
+    if (!scene || paused || clean) return;
+    const link = event.target.closest?.('a[href]');
+    if (link && link.origin === location.origin && link.pathname !== location.pathname)
+      loadPortal();
+  }
+  for (const type of ["pointerover", "pointerdown", "focusin"])
+    on(stage, type, anticipate);
   function detail(index) {
     if (index === views.eclipse) enhance("disk");
     if (index === views.neptune) enhance("ice");
@@ -683,7 +694,6 @@ export function mountSpace(stage, stars, push) {
     );
     detail(current);
     fit();
-    if (current === -1) enhance("horizon", true);
   }
   // The main surface is 2D. Its backing store can still be evicted on
   // memory pressure. Leave the chapter DOM and its scroll position intact.

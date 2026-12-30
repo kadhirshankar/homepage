@@ -43,7 +43,7 @@ function trace(canvas, rect) {
       dots.push({ x:u, y:v, dx:0, dy:0, vx:0, vy:0, seed });
     }
   }
-  return { edge, dots };
+  return { edge, dots, left: rect.left, top: rect.top };
 }
 
 function ray(ctx, x, y, dx, dy, width, color) {
@@ -100,6 +100,41 @@ export function spring(dot, dt, pointer) {
   dot.dy += dot.vy * step;
 }
 
+// A short arc lifts flecks from the real letter outlines toward the disk.
+// Drift vanishes at both endpoints, so the path remains anchored as it tilts.
+export function lift(x, y, tilt, phase) {
+  const length = Math.max(1, Math.hypot(x, y));
+  const reach = Math.min(78, length * .48);
+  const travel = reach * phase * phase;
+  const bend = reach * phase * (1 - phase) * (.52 + tilt);
+  return [(travel * x - bend * y) / length, (travel * y + bend * x) / length];
+}
+
+function drawLift(ctx, field, focus, disk) {
+  const x = disk[0] - field.left, y = disk[1] - field.top;
+  const span = Math.max(82, disk[2] * 3.6);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = "#ffd3a1";
+  ctx.fillStyle = "#fff4d8";
+  for (let i = 0; i < field.edge.length; i += 19) {
+    const origin = field.edge[i];
+    const dx = x - origin.x, dy = y - origin.y;
+    const strength = 1 - Math.abs(dx) / span;
+    if (strength <= 0 || dy >= 0) continue;
+    const t = (focus.boost * .26 + i * .618034) % 1;
+    const [u,v] = lift(dx,dy,focus.tilt,t);
+    const [a,b] = lift(dx,dy,focus.tilt,Math.max(0,t-.06));
+    ctx.globalAlpha = strength * focus.energy * Math.sin(t * Math.PI);
+    ctx.beginPath();
+    ctx.moveTo(origin.x+a, origin.y+b);
+    ctx.lineTo(origin.x+u, origin.y+v);
+    ctx.stroke();
+    ctx.fillRect(origin.x+u, origin.y+v, 1.4, 1.4);
+  }
+  ctx.restore();
+}
+
 export function signature(stage, on, enabled) {
   const select = stage.querySelector("#name-mode");
   let canvas, ctx, text, field, mode, age = 0, flights = [], last = 0;
@@ -142,7 +177,8 @@ export function signature(stage, on, enabled) {
   on(stage, "click", e => {
     if (e.detail && !window.getSelection()?.toString()) move(e, true);
   });
-  return dt => {
+  let lifting = false;
+  return (dt, focus, disk) => {
     const open = enabled() && stage.classList.contains("home");
     if (select.hidden === open) select.hidden = !open;
     const next = open && select.value !== "type" && stage.querySelector("#stardust");
@@ -158,7 +194,9 @@ export function signature(stage, on, enabled) {
       flights = [];
       age = introduced ? 2 : 0;
     }
-    if (!ctx || !text || (idle > 1.4 && age > 1.5 && !flights.length)) return;
+    const active = !!disk && (focus?.energy ?? 0) > .01;
+    if (!ctx || !text || (!active && !lifting && idle > 1.4 && age > 1.5 && !flights.length)) return;
+    lifting = active;
     if (!field) {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -178,7 +216,7 @@ export function signature(stage, on, enabled) {
     idle += dt;
     const net = mode === "constellation";
     const gather = Math.max(0, 1 - age / 1.18) ** 3;
-    text.style.opacity = String((net ? .63 : .89) - gather * .39);
+    text.style.opacity = String((net ? .72 : .97) - gather * .23);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#edf8ff";
     ctx.strokeStyle = "#c5e5ff";
@@ -192,7 +230,7 @@ export function signature(stage, on, enabled) {
       const hot = Math.abs(dot.dx) + Math.abs(dot.dy) > 1;
       if (net && seed % 7 && !hot) continue;
       const size = seed % 7 === 0 ? 1.8 : 1;
-      ctx.globalAlpha = hot || net ? .94 : .58 + .32 * gather;
+      ctx.globalAlpha = hot || net ? .94 : .27 + .54 * gather;
       ctx.fillRect(px, py, size, size);
       if (seed % 7 === 0 && (hot || net)) {
         ctx.globalAlpha = .36;
@@ -206,6 +244,7 @@ export function signature(stage, on, enabled) {
         prev = [px,py];
       }
     }
+    if (active) drawLift(ctx, field, focus, disk);
     ctx.globalCompositeOperation = "lighter";
     flights = flights.filter(f => (f.t += dt) < .65);
     for (const flight of flights) render(ctx, flight);

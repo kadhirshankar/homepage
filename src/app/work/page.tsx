@@ -18,7 +18,7 @@ export default function Work() {
             <div className="credit">{role}</div>
             <h2 id={slug + "-title"}>
               <Link href={"/work/" + slug} className="project">
-                {name} <Icon name="ArrowUpRight" />
+                {name} <Icon name="ArrowLeft" />
               </Link>
             </h2>
             <p>{summary}</p>
@@ -28,7 +28,7 @@ export default function Work() {
                   {invitation} <Icon name="ChevronRight" />
                 </Link>
               )}
-              <Inspection id={slug} label={"Details for " + name}>
+              <Inspection id={slug} label="Details" accessibleLabel={"Details for " + name}>
                 <dl>
                   <dt>Stack</dt><dd>{tools}</dd>
                   <dt>Result</dt><dd>{outcome}</dd>

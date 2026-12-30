@@ -14,15 +14,15 @@ export const projects: Project[] = [
   {
     slug: "groundtruth",
     name: "GroundTruth",
-    summary: "I built a land escrow program and recovered a missing refund receipt after a crash. Our team tested the payment rules in 78 integration tests.",
-    invitation: "Try the refund simulation",
-    role: "Escrow developer · Team project",
-    outcome: "Recovered a missing refund receipt on Solana Devnet. Our 78 tests cover the payment rules, including attempts to settle twice.",
+    summary: "I built escrow for land purchases. Our 78 integration tests cover risks like paying twice.",
+    invitation: "Try the refund demo",
+    role: "Escrow developer · Hackathon team",
+    outcome: "The recovery script found the original refund on Solana Devnet and saved its receipt.",
     tools: "Rust · Anchor · Solana Devnet",
     body: [
-      "The buyer got their deposit back. My script crashed before it saved the receipt. How could I prove the refund went through without paying twice?",
+      "In a test closing, the buyer got their deposit back. The script crashed before saving the receipt. How could I confirm the refund without paying twice?",
       "My team built GroundTruth to help people research vacant land in Ohio. I wrote the escrow program. It holds the buyer’s deposit until reviewers approve the title, survey and septic checks. A hold blocks payment to the seller and lets the buyer request a refund.",
-      "A rate limit interrupted confirmation. Retrying the transfer would have risked a second payment. When I resumed the run, the script checked the deal’s transaction history and recovered the original receipt.",
+      "A rate limit interrupted confirmation. When I resumed the run, the script checked the deal’s transaction history and recovered the original receipt.",
       "We verified both outcomes on Solana Devnet with 25 test USDC each. Our 78 integration tests also cover attempts to pay the wrong account or settle twice.",
     ],
     links: [
@@ -43,9 +43,9 @@ export const projects: Project[] = [
   {
     slug: "huntington",
     name: "Huntington",
-    summary: "I tested an AI classifier on 200+ documents and built a review queue for predictions it couldn’t make confidently.",
-    role: "Software engineering · Co-op and internships",
-    outcome: "Tested the classifier on 200+ documents and built a queue where reviewers could check uncertain results.",
+    summary: "I tested an AI classifier on 200+ documents and built a queue for human review of uncertain results.",
+    role: "Software engineering · Intern and co-op",
+    outcome: "Reviewers could reopen a file without waiting for text extraction to run again.",
     tools: "React · Java · Python · AWS",
     body: [
       "What should happen when a document classifier can’t tell what it’s looking at? That question shaped the review tool I built during my last summer at Huntington National Bank.",

@@ -4,7 +4,7 @@ export const previews: Record<string, [string, string]> = {
     "More about me",
   ],
   work: [
-    "My escrow script crashed during a refund. The buyer had their money, but I had no receipt. How could I prove they’d been paid?",
+    "A test refund went through. Then my escrow script crashed before saving the receipt. How could I confirm the payment without sending it twice?",
     "Explore projects",
   ],
   research: [

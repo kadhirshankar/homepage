@@ -79,3 +79,16 @@ test("letter particles repel, then settle after a delayed frame", async () => {
   assert.ok(Math.abs(dot.dx) < .01);
   assert.equal(dot.dy, 0);
 });
+
+test("a tilted disk bends the letter trails without moving their endpoints", async () => {
+  const { lift } = await import("../src/space/signature.mjs");
+  for (const tilt of [-1, 0, 1]) {
+    const [x,y] = lift(20,-200,tilt,0);
+    assert.equal(Math.hypot(x,y),0);
+    assert.deepEqual(lift(20,-200,tilt,1),lift(20,-200,0,1));
+    for (let t = 0; t <= 1; t += .01)
+      assert(Math.hypot(...lift(20,-200,tilt,t)) < 88);
+  }
+  assert(lift(0,-300,-1,.5)[0] < 0);
+  assert(lift(0,-300,1,.5)[0] > 0);
+});

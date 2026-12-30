@@ -162,10 +162,12 @@ try {
   await p.getByText(/got all 25 test USDC back/).waitFor();
   const balances = () => p.locator(".balances dd").allTextContents();
   assert.deepEqual(await balances(), ["25","0","0"]);
+  assert.deepEqual(await p.locator(".receipt dd").allTextContents(), ["Confirmed","Missing"]);
   await p.getByRole("button", {name:"Check transaction history"}).click();
   await p.getByText(/Receipt recovered/).waitFor();
   assert.deepEqual(await balances(), ["25","0","0"]);
-  await p.getByText("Try again",{exact:true}).press("Enter");
+  assert.deepEqual(await p.locator(".receipt dd").allTextContents(), ["Confirmed","Recovered"]);
+  await p.getByText("Run again",{exact:true}).press("Enter");
   for (const name of ["Title", "Survey", "Septic", "Pay seller"]) {
     assert.equal(await p.locator(".closing button:focus").innerText(), name);
     await p.keyboard.press("Enter");
