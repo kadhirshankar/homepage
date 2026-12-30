@@ -346,10 +346,10 @@
 .invitation:hover { text-decoration: underline; text-underline-offset: 4px; }
 .portfolio .inspection { border: none; min-width: 0; }
 .project-actions:has(.invitation) { container-type: inline-size; }
-@container (min-width: 16rem) {
+@container (min-width: 17rem) {
   .project-actions .invitation { position: absolute; align-self: flex-start; z-index: 1; }
   .invitation + .inspection { flex-basis: 100%; }
-  .invitation + .inspection summary { margin-left: 11.25rem; width: fit-content; }
+  .invitation + .inspection summary { margin-left: 12rem; width: fit-content; }
 }
 #content .portfolio summary { color: #bac9df; }
 .portfolio .inspection dd { overflow-wrap: anywhere; }

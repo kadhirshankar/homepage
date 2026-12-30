@@ -5,6 +5,7 @@ type Project = {
   tools: string;
   role: string;
   invitation?: string;
+  dates?: string;
   outcome: string;
   body: string[];
   links?: { label: string; href: string }[];
@@ -14,7 +15,7 @@ export const projects: Project[] = [
   {
     slug: "groundtruth",
     name: "GroundTruth",
-    summary: "I built escrow for land purchases. Our 78 integration tests cover risks like paying twice.",
+    summary: "I built an escrow program for land sales. Our 78 integration tests cover risks like paying twice.",
     invitation: "Try the refund demo",
     role: "Escrow developer · Hackathon team",
     outcome: "The recovery script found the original refund on Solana Devnet and saved its receipt.",
@@ -45,6 +46,7 @@ export const projects: Project[] = [
     name: "Huntington",
     summary: "I tested an AI classifier on 200+ documents and built a queue for human review of uncertain results.",
     role: "Software engineering · Intern and co-op",
+    dates: "May 2025 – August 2026",
     outcome: "Reviewers could reopen a file without waiting for text extraction to run again.",
     tools: "React · Java · Python · AWS",
     body: [
@@ -65,7 +67,7 @@ export const projects: Project[] = [
     name: "VitalSense",
     summary: "My iPhone app compares a week of readings with a 30-day baseline. A missing day stays blank so it can’t skew the average.",
     role: "iOS developer",
-    outcome: "I can compare a week of readings with the previous 30 days without counting a missing day as zero.",
+    outcome: "In the sample week, the six recorded days average 9,400 steps. Treating the blank day as zero would lower that to 8,057.",
     tools: "SwiftUI · Swift Charts · Google Health",
     body: [
       "I like training hard. The morning after a workout, I want to know how I slept and whether my resting heart rate looks unusual for me. I built VitalSense so I could check both on one screen.",
@@ -78,7 +80,7 @@ export const projects: Project[] = [
     name: "InvoiceBridge",
     summary: "I linked repayments to invoices so a refresh wouldn’t erase the match. Then I added a customer signature before funding.",
     role: "Prototype developer",
-    outcome: "The program requires customer approval before funding and matches repayments to invoices after a refresh.",
+    outcome: "The prototype verifies who acknowledged the invoice. It can’t verify whether the business completed the job.",
     tools: "React · TypeScript · Rust · Solana Devnet",
     body: [
       "A small business can finish a job today and wait a month for payment. At an Ohio State hackathon, I built a demo of what it would take for someone else to advance the money.",
@@ -92,7 +94,7 @@ export const projects: Project[] = [
     name: "This site",
     summary: "I mapped six chapters to a single camera path. Scroll backward and the planets retrace their steps.",
     role: "Designer and developer",
-    outcome: "One camera follows six chapters. Scroll back and the scene retraces the same path.",
+    outcome: "I tested the transition from the ocean planet to the rings at 312 screen sizes.",
     tools: "Next.js · TypeScript · Canvas",
     body: [
       "I wanted a place for my work and a few things I think about on long drives. I also wanted an excuse to build a telescope.",

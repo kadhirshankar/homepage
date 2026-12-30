@@ -38,6 +38,8 @@ async function checkPaletteReopen(p) {
     document.getElementById("commands").click();
     await closed;
   });
+  await input.fill("refund");
+  assert.match(await p.locator("#option-0").innerText(), /GroundTruth/i);
   await input.fill("black hole");
   assert.equal(await input.getAttribute("aria-expanded"), "true");
   assert.equal(await input.getAttribute("aria-activedescendant"), "option-0");

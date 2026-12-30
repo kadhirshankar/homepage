@@ -118,7 +118,8 @@ export function Commands() {
   }
   const commands: Command[] = [
     ...pages.map(d => ({label:d.label, category:"Page", run:()=>go(d.href)})),
-    ...projects.map(p => ({label:p.name, category:"Work", keywords:p.tools+" "+p.summary,
+    ...projects.map(p => ({label:p.name, category:"Work",
+      keywords:[p.tools, p.summary, p.role, p.outcome, p.invitation, p.invitation && "simulation"].join(" "),
       run:()=>go("/work/"+p.slug)})),
     ...notes.map(n => ({label:n.title, category:"Thoughts", keywords:n.topic,
       run:()=>go("/thoughts/"+n.slug)})),
